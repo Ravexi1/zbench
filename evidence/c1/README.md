@@ -1,33 +1,33 @@
-# C1 · Первый прогон настоящего SDK
+# C1 · First run of the real SDK
 
-**Итог.** Потерянная настройка воспроизводится. На `pool-001` профиль `respect` получил отказ, а `drop-setting` получил план, в котором есть запрещённая запись 3 из Sapling. Намеренная ошибка находится в нашем адаптере: SDK в обоих случаях соблюдает переданную ему политику.
+**Result.** The lost setting is reproducible. On `pool-001` the `respect` profile was refused, while `drop-setting` got a plan that spends the forbidden Sapling note 3. The deliberate mistake is in our adapter: in both cases the SDK obeyed the policy it was given.
 
-Прогон 15 декабря 2026 года. Все записи вымышлены. Только планирование, без подписи и отправки.
+Run on 15 December 2026. All notes are synthetic. Planning only: nothing was signed or broadcast.
 
-| Случай | `respect` | `drop-setting` |
+| Case | `respect` | `drop-setting` |
 | --- | --- | --- |
-| `pool-001` | Отказ. Доступно 0,90, нужно 1,0001 ZEC | План: записи 3, 1, 2. Сдача 0,0998, комиссия 0,0002 |
-| `noise-last`, шум в конце списка | Отказ. Доступно 0,94, нужно 1,0003 | План: записи 3, 1, 2. **Шум не использован** |
-| `noise-first`, шум в начале списка | Отказ. Доступно 0,94, нужно 1,0003 | План: все семь записей. Сдача 0,1396, комиссия 0,0004 |
-| `reserve`, одна запись 1,20 в Sapling | Отказ. Доступно 0 | План: запись 1. Сдача 0,1998, комиссия 0,0002 |
-| `funded`, 1,10 в Ironwood | План: записи 1, 2. Сдача 0,0999, комиссия 0,0001 | Не запускался |
+| `pool-001` | Refused. 0.90 available, 1.0001 ZEC required | Planned: notes 3, 1, 2. Change 0.0998, fee 0.0002 |
+| `noise-last`, noise at the end of the list | Refused. 0.94 available, 1.0003 required | Planned: notes 3, 1, 2. **The noise is not used** |
+| `noise-first`, noise at the start of the list | Refused. 0.94 available, 1.0003 required | Planned: all seven notes. Change 0.1396, fee 0.0004 |
+| `reserve`, a single 1.20 note in Sapling | Refused. 0 available | Planned: note 1. Change 0.1998, fee 0.0002 |
+| `funded`, 1.10 in Ironwood | Planned: notes 1, 2. Change 0.0999, fee 0.0001 | Not run |
 
-Платёж и сдача во всех планах идут в Ironwood. Входы равны платежу, сдаче и комиссии. Точные числа лежат в [responses.jsonl](responses.jsonl), запросы — в [requests.jsonl](requests.jsonl).
+In every plan the payment and the change go to Ironwood, and the inputs equal the payment plus change plus fee. Exact amounts are in [responses.jsonl](responses.jsonl), the inputs in [requests.jsonl](requests.jsonl).
 
-## Что зафиксировано
+## What is fixed
 
-| Параметр | Значение |
+| Parameter | Value |
 | --- | --- |
-| SDK | `zcash_client_backend` 0.25.0, флаги по умолчанию и `test-dependencies`. Остальные версии в [Cargo.lock](../../adapters/zcash/Cargo.lock) |
-| Компилятор и система | Rust 1.100.1, Ubuntu 26.04.1 в WSL 2 |
-| Сеть | Параметры mainnet, целевая высота 3 500 000, якорь 3 499 999 |
-| Выбор и сдача | `GreedyInputSelector`, `SingleOutputChangeStrategy`, стандартный ZIP 317, запасной пул сдачи Ironwood |
-| Подтверждения | `ConfirmationsPolicy::default()`. `FixedNotes` её не учитывает |
-| Получатель | Один Orchard-адрес из нулевого seed, как в тестах SDK. Его ключ известен всем, реальные средства туда отправлять нельзя |
+| SDK | `zcash_client_backend` 0.25.0, default features plus `test-dependencies`. Other versions are in [Cargo.lock](../../adapters/zcash/Cargo.lock) |
+| Compiler and system | Rust 1.100.1, Ubuntu 26.04.1 on WSL 2 |
+| Network | Mainnet parameters, target height 3,500,000, anchor 3,499,999 |
+| Selection and change | `GreedyInputSelector`, `SingleOutputChangeStrategy`, standard ZIP 317 fee, Ironwood as the fallback change pool |
+| Confirmations | `ConfirmationsPolicy::default()`. `FixedNotes` ignores it |
+| Recipient | One Orchard address from the all-zero seed, as in the SDK's own tests. Its key is public, so never send real funds to it |
 
-## Как повторить
+## How to reproduce
 
-Нужны Linux или WSL, пакет `build-essential` и [rustup](https://rustup.rs). Нужную версию Rust rustup поставит сам.
+You need Linux or WSL, the `build-essential` package and [rustup](https://rustup.rs). Rustup installs the right Rust version by itself.
 
 ```bash
 cd adapters/zcash
@@ -35,23 +35,23 @@ cargo test --locked
 cargo run --locked --quiet < ../../evidence/c1/requests.jsonl | cmp - ../../evidence/c1/responses.jsonl && echo same
 ```
 
-Проверка, что после сборки сеть не нужна:
+To check that no network is needed after the build:
 
 ```bash
 unshare -rn "${CARGO_TARGET_DIR:-target}/debug/zbench-zcash-adapter" < ../../evidence/c1/requests.jsonl
 ```
 
-## Что согласовать с командой
+## To agree with the team
 
-1. **Шум в примере для сокращения.** `FixedNotes` берёт записи по порядку и останавливается, когда суммы хватает. С записями 4–7 в конце сокращение удалит то, что план с нарушением и так не использовал. Предлагаю поставить их в начало.
-2. **Порядок `selected_ids`.** SDK вернул `[3, 1, 2]`, в учебном примере `[1, 2, 3]`. Сравнивать как множество, адаптер порядок не меняет.
-3. **Поля отказа.** SDK возвращает обе суммы. Адаптер отдаёт их как `available_zat` и `required_zat`, в контракте имён пока нет.
-4. **`source: null`.** Так адаптер отвечает, когда запрос отклонён до вызова SDK. Контракт описывает только `sdk` и `fixture`.
-5. **Пул Orchard.** Политика SDK по умолчанию разрешает и его. В `effective_allowed` он не попадает, потому что в контракте v1 такого пула нет.
+1. **Noise in the reduction example.** `FixedNotes` takes notes in order and stops once they cover the amount. With notes 4–7 at the end, reduction removes notes the violating plan never used. Suggestion: put them first.
+2. **Order of `selected_ids`.** The SDK returned `[3, 1, 2]`, the hand-written fixture has `[1, 2, 3]`. Compare them as a set. The adapter keeps the SDK's order.
+3. **Refusal fields.** The SDK returns both amounts. The adapter reports them as `available_zat` and `required_zat`, which the contract does not name yet.
+4. **`source: null`.** The adapter answers this when it rejects a request before calling the SDK. The contract only describes `sdk` and `fixture`.
+5. **The Orchard pool.** The SDK's default policy permits it too. It is left out of `effective_allowed` because contract v1 has no such pool.
 
-## Чего этот прогон не доказывает
+## What this run does not prove
 
-- Комиссии совпадают с ручным расчётом по формуле из контракта. Числа действий из SDK мы не читали, это задача C3.
-- Действующие кошельки не проверялись. Поведение `FixedNotes` около порога комиссии отличается от SQLite.
+- The fees match a manual calculation with the contract's formula. We have not read the action counts from the SDK; that is task C3.
+- No released wallet was tested. Near the fee threshold `FixedNotes` behaves differently from SQLite.
 
-**Помощь ИИ.** Адаптер, тесты и этот отчёт написал Claude Code. Прогон выполнен на компьютере Армана. Ревью человеком ещё не было.
+**AI use.** Claude Code wrote the adapter, the tests and this report. The run was made on Arman's computer. No human review yet.
