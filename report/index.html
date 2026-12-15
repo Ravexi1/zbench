@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZBench — Офлайн-отчёт проверки политики трат Zcash</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#summary">Перейти к сводке отчёта</a>
+
+  <header class="topbar" role="banner">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <a class="brand" href="#summary" aria-label="ZBench — наверх">
+          <svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5L4.5 5.8v5.6c0 4.9 3.2 8.7 7.5 10.1 4.3-1.4 7.5-5.2 7.5-10.1V5.8L12 2.5z"></path>
+            <path d="M9 8.5h6l-6 7h6"></path>
+            <path d="M12 6.8v1.7M12 15.5v1.7"></path>
+          </svg>
+          <span class="brand-name">ZBench</span>
+        </a>
+        <span class="topbar-sep" aria-hidden="true">/</span>
+        <span id="case-crumb" class="mono crumb-id">pool-001</span>
+        <span id="source-pill" class="source-tag source-fixture" role="status" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="source-pill-text">FIXTURE · не SDK</span>
+        </span>
+      </div>
+
+      <nav class="topnav" aria-label="Разделы отчёта">
+        <a href="#summary" class="nav-link">Сводка</a>
+        <a href="#comparison" class="nav-link">Сравнение</a>
+        <a href="#details" class="nav-link">Записи и выводы</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="unit-switch" role="group" aria-label="Единица отображения сумм">
+          <button id="unit-zec" type="button" class="unit-btn is-active" aria-pressed="true">ZEC</button>
+          <button id="unit-zat" type="button" class="unit-btn" aria-pressed="false">zat</button>
+        </div>
+
+        <input id="file-input" type="file" accept=".json,application/json" hidden>
+        <button id="load-btn" type="button" class="btn btn-primary">
+          <span>Открыть report.json</span>
+        </button>
+
+        <button id="reset-btn" type="button" class="btn btn-ghost" hidden>
+          <span>Вернуть fixture</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="main">
+    <div id="error-banner" class="error-strip" role="alert" hidden>
+      <div class="error-strip-text">
+        <strong>Не удалось загрузить файл отчёта:</strong>
+        <span id="error-message"></span>
+      </div>
+      <button id="error-close" type="button" class="btn btn-ghost btn-xs">Скрыть</button>
+    </div>
+
+    <section id="summary" class="summary-block" aria-labelledby="hero-title">
+      <div class="summary-header">
+        <div class="summary-title-col">
+          <div class="summary-meta-line">
+            <span id="verdict-inline" class="verdict-inline"></span>
+            <span id="case-eyebrow" class="mono meta-inline"></span>
+          </div>
+          <h1 id="hero-title" class="hero-title"></h1>
+          <p id="hero-subtitle" class="hero-subtitle"></p>
+        </div>
+
+        <dl class="core-meta" id="verdict-meta" aria-label="Сведения о прогоне и ядре"></dl>
+      </div>
+
+      <div class="scale-block">
+        <div class="scale-top">
+          <span class="scale-label">Шкала баланса и граница разрешения</span>
+          <div id="bar-labels" class="bar-labels" aria-label="Разбивка записей на шкале"></div>
+        </div>
+
+        <div class="bar-stage">
+          <div id="budget-bar" class="budget-bar" role="img" aria-label="Соотношение разрешённых и запрещённых записей к сумме платежа"></div>
+          <div id="request-marker" class="request-marker" aria-hidden="true">
+            <span class="marker-line"></span>
+            <span id="request-marker-label" class="marker-tag mono"></span>
+          </div>
+        </div>
+
+        <div id="scale-ticks" class="scale-ticks mono" aria-hidden="true"></div>
+      </div>
+
+      <div id="kpi-grid" class="kpi-strip"></div>
+    </section>
+
+    <section id="comparison" class="section" aria-labelledby="comparison-heading">
+      <div class="section-bar">
+        <h2 id="comparison-heading" class="section-title">Сравнение двух профилей</h2>
+        <p id="comparison-subtitle" class="section-subtitle mono"></p>
+      </div>
+
+      <div id="comparison-grid" class="diff-frame"></div>
+    </section>
+
+    <section id="details" class="section" aria-labelledby="details-heading">
+      <div class="section-bar">
+        <h2 id="details-heading" class="section-title">Исходные записи и замечания C++-ядра</h2>
+        <p class="section-subtitle">
+          Внутренние суммы в целых затоши (1 ZEC = 100 000 000 zat). Проверка политики выполняется только в C++.
+        </p>
+      </div>
+
+      <div class="details-frame">
+        <div class="details-pane details-pane-notes">
+          <div class="pane-head">
+            <h3 class="pane-title">case.notes</h3>
+            <span id="notes-count-badge" class="mono pane-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="notes-table" aria-label="Список синтетических записей">
+              <thead>
+                <tr>
+                  <th scope="col">Note</th>
+                  <th scope="col">Пул</th>
+                  <th scope="col" class="num">Сумма</th>
+                  <th scope="col">Правило</th>
+                  <th scope="col">Базовый</th>
+                  <th scope="col">Кандидат</th>
+                </tr>
+              </thead>
+              <tbody id="notes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="details-pane details-pane-findings">
+          <div class="pane-head">
+            <h3 class="pane-title">findings</h3>
+            <span id="findings-count-badge" class="mono pane-meta"></span>
+          </div>
+          <ul id="findings-list" class="findings-list"></ul>
+          <p id="reduction-note" class="reduction-note"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <span>ZBench · Контракт v1 · Офлайн-отчёт без сетевых запросов, ключей и отправки транзакций</span>
+      <span class="mono footer-muted" id="footer-status"></span>
+    </div>
+  </footer>
+
+  <script src="./fixture.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
