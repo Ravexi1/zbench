@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZBench — Офлайн-отчёт проверки политики трат Zcash</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#summary">Перейти к сводке отчёта</a>
+
+  <header class="topbar" role="banner">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <a class="brand" href="#summary" aria-label="ZBench — наверх">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5L4.5 5.8v5.6c0 4.9 3.2 8.7 7.5 10.1 4.3-1.4 7.5-5.2 7.5-10.1V5.8L12 2.5z"></path>
+              <path d="M9 8.5h6l-6 7h6"></path>
+              <path d="M12 6.8v1.7M12 15.5v1.7"></path>
+            </svg>
+          </span>
+          <span class="brand-name">ZBench</span>
+        </a>
+        <span id="source-pill" class="pill pill-fixture" role="status" aria-live="polite">
+          <svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M8 2.2l6.2 11H1.8L8 2.2z"></path>
+            <path d="M8 6.3v3.3M8 11.4v.4"></path>
+          </svg>
+          <span id="source-pill-text">FIXTURE · Учебные данные</span>
+        </span>
+      </div>
+
+      <nav class="topnav" aria-label="Разделы отчёта">
+        <a href="#summary" class="nav-link">Сводка</a>
+        <a href="#comparison" class="nav-link">Сравнение</a>
+        <a href="#details" class="nav-link">Записи и выводы</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="unit-toggle" type="button" class="btn btn-secondary btn-sm" aria-pressed="false" title="Переключить отображение сумм между ZEC и точными затоши">
+          <svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M2.5 5.5h11M10.5 2.8l3 2.7-3 2.7M13.5 10.5h-11M5.5 7.8l-3 2.7 3 2.7"></path>
+          </svg>
+          <span id="unit-toggle-label">Сумма: ZEC</span>
+        </button>
+
+        <input id="file-input" type="file" accept=".json,application/json" hidden>
+        <button id="load-btn" type="button" class="btn btn-primary btn-sm">
+          <svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M8 10.5V2.8M4.8 5.8L8 2.6l3.2 3.2"></path>
+            <path d="M2.5 11.2v1.6a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.6"></path>
+          </svg>
+          <span>Открыть report.json</span>
+        </button>
+
+        <button id="reset-btn" type="button" class="btn btn-ghost btn-sm" hidden>
+          <span>Вернуть fixture</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="main">
+    <div id="error-banner" class="alert-banner alert-danger" role="alert" hidden>
+      <div class="alert-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="10" cy="10" r="8"></circle>
+          <path d="M10 6v4.5M10 13.5v.5"></path>
+        </svg>
+      </div>
+      <div class="alert-body">
+        <strong id="error-title">Не удалось загрузить файл отчёта</strong>
+        <p id="error-message"></p>
+      </div>
+      <button id="error-close" type="button" class="btn btn-ghost btn-sm">Скрыть</button>
+    </div>
+
+    <section id="summary" class="hero-section" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div class="hero-main">
+          <div id="case-eyebrow" class="eyebrow"></div>
+          <h1 id="hero-title" class="hero-title"></h1>
+          <p id="hero-subtitle" class="hero-subtitle"></p>
+
+          <div class="hero-actions">
+            <button id="focus-forbidden-btn" type="button" class="btn btn-primary">
+              <svg class="icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 3v10M4 9.5L8 13.5l4-4"></path>
+              </svg>
+              <span id="focus-forbidden-label">Показать запрещённый вход</span>
+            </button>
+            <button id="hero-load-btn" type="button" class="btn btn-secondary">
+              <span>Загрузить свой report.json</span>
+            </button>
+          </div>
+        </div>
+
+        <aside class="verdict-card" id="verdict-card" aria-label="Итог проверки C++-ядра">
+          <div class="verdict-card-head">
+            <span class="card-kicker">Решение ядра C++</span>
+            <span id="verdict-badge" class="status-badge"></span>
+          </div>
+          <div id="verdict-codes" class="code-list" aria-label="Коды замечаний"></div>
+          <dl class="meta-dl" id="verdict-meta"></dl>
+          <p class="verdict-note">
+            Политика трат проверяется только в C++-ядре. Эта страница отображает готовый <code>report.json</code> без сетевых запросов.
+          </p>
+        </aside>
+      </div>
+
+      <div class="proof-panel" aria-label="Наглядный баланс разрешённого и запрещённого пулов">
+        <div class="proof-head">
+          <div>
+            <h2 class="proof-title">Баланс случая и граница разрешения</h2>
+            <p id="proof-caption" class="proof-caption"></p>
+          </div>
+          <div id="proof-legend" class="legend-row" aria-label="Условные обозначения"></div>
+        </div>
+
+        <div class="bar-stage">
+          <div id="budget-bar" class="budget-bar" role="img" aria-label="Соотношение разрешённых и запрещённых записей к сумме платежа"></div>
+          <div id="request-marker" class="request-marker" aria-hidden="true">
+            <span class="marker-line"></span>
+            <span id="request-marker-label" class="marker-tag"></span>
+          </div>
+        </div>
+        <div id="bar-labels" class="bar-labels" aria-label="Разбивка записей на шкале"></div>
+
+        <div id="kpi-grid" class="kpi-grid"></div>
+      </div>
+    </section>
+
+    <section id="comparison" class="section" aria-labelledby="comparison-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Сравнение двух профилей</span>
+          <h2 id="comparison-heading" class="section-title">Два варианта на одном синтетическом входе</h2>
+        </div>
+        <p id="comparison-subtitle" class="section-subtitle"></p>
+      </div>
+
+      <div id="comparison-grid" class="comparison-grid"></div>
+    </section>
+
+    <section id="details" class="section" aria-labelledby="details-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Исходные данные и аудит</span>
+          <h2 id="details-heading" class="section-title">Входные записи (notes) и замечания ядра</h2>
+        </div>
+        <p class="section-subtitle">
+          Внутренние суммы хранятся в целых затоши (1 ZEC = 100 000 000 zat). Реальные адреса, ключи и живой баланс не используются.
+        </p>
+      </div>
+
+      <div class="details-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Синтетические поступления (case.notes)</h3>
+            <span id="notes-count-badge" class="pill pill-neutral"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="notes-table" aria-label="Список синтетических записей">
+              <thead>
+                <tr>
+                  <th scope="col">Note</th>
+                  <th scope="col">Пул</th>
+                  <th scope="col" class="num">Сумма</th>
+                  <th scope="col">Правило пользователя</th>
+                  <th scope="col">Базовый</th>
+                  <th scope="col">Кандидат</th>
+                </tr>
+              </thead>
+              <tbody id="notes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Замечания ядра (findings)</h3>
+            <span id="findings-count-badge" class="pill pill-neutral"></span>
+          </div>
+          <ul id="findings-list" class="findings-list"></ul>
+          <div id="reduction-note" class="inline-callout"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <p>
+        <strong>ZBench · Контракт v1</strong> — локальный офлайн-отчёт. Никаких запросов к сети, внешних шрифтов, ключей и отправки транзакций.
+      </p>
+      <p class="footer-muted" id="footer-status"></p>
+    </div>
+  </footer>
+
+  <script src="./fixture.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
