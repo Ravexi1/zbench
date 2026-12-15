@@ -2,9 +2,11 @@
   "use strict";
 
   var ZAT_PER_ZEC = 100000000n;
-  var VALID_MODES = { live: true, recorded: true, fixture: true };
-  var VALID_VERDICTS = { pass: true, fail: true, incomplete: true };
-  var VALID_STATUSES = { planned: true, insufficient: true, unsupported: true, error: true };
+  var MAX_ZAT = 2100000000000000;
+  var VALID_MODES = new Set(["live", "recorded", "fixture"]);
+  var VALID_VERDICTS = new Set(["pass", "fail", "incomplete"]);
+  var VALID_STATUSES = new Set(["planned", "insufficient", "unsupported", "error"]);
+  var POOLS = new Set(["ironwood", "sapling"]);
 
   function toBigIntZat(value) {
     if (typeof value === "bigint") return value;
@@ -42,36 +44,52 @@
     return unit === "zat" ? formatZatExact(zatValue, options) : formatZatToZec(zatValue, options);
   }
 
-  function isNonNegativeSafeInt(v) {
-    return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  function hasText(v) {
+    return typeof v === "string" && v.trim().length > 0;
   }
 
-  function isPositiveSafeInt(v) {
-    return typeof v === "number" && Number.isSafeInteger(v) && v > 0;
+  function isZat(v) {
+    return Number.isSafeInteger(v) && v >= 0 && v <= MAX_ZAT;
   }
 
-  function validateSide(side, label) {
+  function isNoteId(v) {
+    return Number.isInteger(v) && v > 0 && v <= 0xffffffff;
+  }
+
+  function validPools(pools) {
+    return Array.isArray(pools) && pools.length <= POOLS.size &&
+      pools.every(function (pool) { return POOLS.has(pool); }) && new Set(pools).size === pools.length;
+  }
+
+  function validateSide(side, label, mode, noteIds) {
     if (!side || typeof side !== "object" || Array.isArray(side)) {
       return "Поле " + label + " должно быть объектом.";
     }
     if (side.v !== 1) return label + ".v должно быть равно 1.";
-    if (typeof side.profile !== "string" || !side.profile) {
+    if (!VALID_STATUSES.has(side.status)) return label + ".status имеет неизвестное значение.";
+    var noCall = side.source === null && (side.status === "error" || side.status === "unsupported");
+    if (!noCall && side.source !== (mode === "fixture" ? "fixture" : "sdk")) {
+      return label + ".source не соответствует режиму отчёта.";
+    }
+    if (!hasText(side.profile) && !(noCall && side.profile === null)) {
       return label + ".profile должно быть непустой строкой.";
     }
-    if (typeof side.source !== "string" || !side.source) {
-      return label + ".source должно быть непустой строкой.";
+    if (!hasText(side.request_id) && !(noCall && side.request_id === null)) {
+      return label + ".request_id должно быть непустой строкой.";
     }
-    if (!Array.isArray(side.effective_allowed)) {
-      return label + ".effective_allowed должно быть массивом.";
+    if (!hasText(side.sdk_version) && !(side.source !== "sdk" && side.sdk_version === null)) {
+      return label + ".sdk_version имеет неверный формат.";
     }
-    if (!VALID_STATUSES[side.status]) {
-      return label + ".status имеет неизвестное значение.";
+    if (!validPools(side.effective_allowed) || (noCall && side.effective_allowed.length !== 0)) {
+      return label + ".effective_allowed содержит неверный список пулов.";
     }
     if (side.status === "planned") {
-      if (!Array.isArray(side.selected_ids) || !side.selected_ids.every(isPositiveSafeInt)) {
-        return label + ".selected_ids должно содержать положительные целые ID.";
+      var ids = side.selected_ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length > noteIds.size ||
+          !ids.every(function (id) { return noteIds.has(id); }) || new Set(ids).size !== ids.length) {
+        return label + ".selected_ids должно содержать уникальные ID из case.notes.";
       }
-      if (!side.payment || typeof side.payment.to_pool !== "string" || !isPositiveSafeInt(side.payment.zat)) {
+      if (!side.payment || !POOLS.has(side.payment.to_pool) || !isZat(side.payment.zat) || !side.payment.zat) {
         return label + ".payment имеет неверный формат.";
       }
       if (!Array.isArray(side.change)) {
@@ -79,13 +97,19 @@
       }
       for (var i = 0; i < side.change.length; i++) {
         var ch = side.change[i];
-        if (!ch || typeof ch.pool !== "string" || !isNonNegativeSafeInt(ch.zat)) {
+        if (!ch || !POOLS.has(ch.pool) || !isZat(ch.zat)) {
           return label + ".change[" + i + "] имеет неверный формат.";
         }
       }
-      if (!isNonNegativeSafeInt(side.fee_zat)) {
+      if (!isZat(side.fee_zat)) {
         return label + ".fee_zat должно быть неотрицательным целым числом.";
       }
+    } else if (!hasText(side.reason)) {
+      return label + ".reason должно содержать причину отказа или ошибки.";
+    } else if (side.status === "insufficient" &&
+        ((side.available_zat !== undefined && !isZat(side.available_zat)) ||
+         (side.required_zat !== undefined && !isZat(side.required_zat)))) {
+      return label + " содержит некорректную доступную или требуемую сумму.";
     }
     return null;
   }
@@ -95,47 +119,77 @@
       return "Корень файла должен быть JSON-объектом.";
     }
     if (report.v !== 1) return "Поддерживается только контракт v: 1.";
-    if (!VALID_MODES[report.mode]) return "Поле mode должно быть live, recorded или fixture.";
-    if (!VALID_VERDICTS[report.verdict]) return "Поле verdict должно быть pass, fail или incomplete.";
+    if (!VALID_MODES.has(report.mode)) return "Поле mode должно быть live, recorded или fixture.";
+    if (!VALID_VERDICTS.has(report.verdict)) return "Поле verdict должно быть pass, fail или incomplete.";
     if (!Array.isArray(report.findings)) return "Поле findings должно быть массивом.";
 
     var c = report.case;
     if (!c || typeof c !== "object" || c.v !== 1) return "Поле case должно быть объектом v: 1.";
-    if (typeof c.id !== "string" || !c.id) return "Поле case.id обязательно.";
-    if (typeof c.context !== "string" || !c.context) return "Поле case.context обязательно.";
-    if (!Array.isArray(c.allowed) || c.allowed.length === 0) {
-      return "Поле case.allowed должно быть непустым списком пулов.";
+    if (!hasText(c.id)) return "Поле case.id обязательно.";
+    if (c.context !== "nu63-main-3500000") return "Неизвестный case.context для v1.";
+    if (!validPools(c.allowed) || !c.allowed.length) {
+      return "Поле case.allowed должно содержать пулы v1 без повторов.";
     }
-    if (!c.payment || typeof c.payment.to_pool !== "string" || !isPositiveSafeInt(c.payment.zat)) {
+    if (!c.payment || c.payment.to_pool !== "ironwood" || !isZat(c.payment.zat) || !c.payment.zat) {
       return "Поле case.payment должно содержать to_pool и положительное целое zat.";
     }
     if (!Array.isArray(c.notes) || c.notes.length < 1 || c.notes.length > 64) {
       return "Поле case.notes должно содержать от 1 до 64 записей.";
     }
 
-    var seenIds = Object.create(null);
+    var seenIds = new Set();
+    var total = 0;
     for (var i = 0; i < c.notes.length; i++) {
       var note = c.notes[i];
-      if (!note || !isPositiveSafeInt(note.id) || typeof note.pool !== "string" || !isPositiveSafeInt(note.zat)) {
+      if (!note || !isNoteId(note.id) || !POOLS.has(note.pool) || !isZat(note.zat) || !note.zat) {
         return "Запись case.notes[" + i + "] должна иметь целые положительные id и zat и строковый pool.";
       }
-      if (seenIds[note.id]) return "Обнаружен дубликат ID записи: #" + note.id + ".";
-      seenIds[note.id] = true;
+      if (seenIds.has(note.id)) return "Обнаружен дубликат ID записи: #" + note.id + ".";
+      seenIds.add(note.id);
+      if (note.zat > MAX_ZAT - total) return "Сумма case.notes превышает лимит Zcash.";
+      total += note.zat;
     }
 
-    var baseErr = validateSide(report.baseline, "baseline");
+    var baseErr = validateSide(report.baseline, "baseline", report.mode, seenIds);
     if (baseErr) return baseErr;
-    var candErr = validateSide(report.candidate, "candidate");
+    var candErr = validateSide(report.candidate, "candidate", report.mode, seenIds);
     if (candErr) return candErr;
 
     for (var f = 0; f < report.findings.length; f++) {
       var item = report.findings[f];
-      if (!item || typeof item.code !== "string" || typeof item.message !== "string" || !Array.isArray(item.note_ids)) {
+      if (!item || !hasText(item.code) || !hasText(item.message) ||
+          (item.side !== "baseline" && item.side !== "candidate") ||
+          !Array.isArray(item.note_ids) || !item.note_ids.every(isNoteId)) {
         return "Элемент findings[" + f + "] имеет неверный формат.";
+      }
+      if (item.code === "FORBIDDEN_SOURCE") {
+        var side = report[item.side];
+        if (side.status !== "planned" || !item.note_ids.length ||
+            !item.note_ids.every(function (id) { return side.selected_ids.includes(id); })) {
+          return "Замечание FORBIDDEN_SOURCE должно указывать на выбранные записи своей стороны.";
+        }
+        if (report.verdict === "pass") return "Вердикт pass несовместим с FORBIDDEN_SOURCE.";
+      }
+    }
+    if (report.reduction != null &&
+        (!Number.isSafeInteger(report.reduction.attempts) || report.reduction.attempts < 0 ||
+          !hasText(report.reduction.stop))) {
+      return "Поле reduction должно содержать число попыток и причину остановки.";
+    }
+    if (report.verdict === "pass") {
+      var metrics = deriveDisplayMetrics(report);
+      if (!canShowPass(report.baseline, metrics.baselinePlan, metrics.shortfallZat) ||
+          !canShowPass(report.candidate, metrics.candidatePlan, metrics.shortfallZat)) {
+        return "Вердикт pass несовместим с ошибкой, некорректным планом или неоднозначным отказом.";
       }
     }
 
     return null;
+  }
+
+  function canShowPass(side, plan, shortfall) {
+    if (plan) return plan.balancesMatch && plan.paymentMatches;
+    return side.status === "insufficient" && shortfall > 0n;
   }
 
   function deriveDisplayMetrics(report) {
@@ -170,16 +224,13 @@
 
     for (var f = 0; f < report.findings.length; f++) {
       var finding = report.findings[f];
-      if (finding.side === "baseline" || finding.side === "candidate") {
-        findingsBySide[finding.side].push(finding);
-      }
+      if (finding.side !== "baseline" && finding.side !== "candidate") continue;
+      findingsBySide[finding.side].push(finding);
       if (finding.code === "FORBIDDEN_SOURCE") {
         for (var k = 0; k < finding.note_ids.length; k++) {
           var nid = finding.note_ids[k];
           allForbiddenIds[nid] = true;
-          if (forbiddenBySide[finding.side]) {
-            forbiddenBySide[finding.side][nid] = true;
-          }
+          forbiddenBySide[finding.side][nid] = true;
         }
       }
     }
@@ -260,8 +311,10 @@
         paymentZat: payZat,
         changeSumZat: changeSum,
         feeZat: feeZat,
+        paymentMatches: side.payment.zat === c.payment.zat && side.payment.to_pool === c.payment.to_pool,
         balancesMatch: selectedSum === payZat + changeSum + feeZat,
         netBalances: netBalances,
+        netSumZat: netSum,
         netSumMatchesFee: netSum === feeZat,
         forbiddenSumZat: sideForbiddenSum,
         forbiddenIds: sideForbiddenIds
@@ -336,6 +389,15 @@
     return false;
   }
 
+  function forbiddenSummary(metrics) {
+    var base = hasFindingCode(metrics.findingsBySide.baseline, "FORBIDDEN_SOURCE");
+    var candidate = hasFindingCode(metrics.findingsBySide.candidate, "FORBIDDEN_SOURCE");
+    if (base && candidate) return "оба варианта выбрали запрещённые входы";
+    if (base) return "базовый вариант выбрал запрещённый вход";
+    if (candidate) return "кандидат выбрал запрещённый вход";
+    return "";
+  }
+
   function initBrowserApp() {
     if (typeof document === "undefined") return;
     var defaultReport = root.ZBENCH_FIXTURE_REPORT;
@@ -390,7 +452,7 @@
     }
 
     function jumpToForbiddenNote() {
-      var target = document.querySelector(".note-row.note-forbidden");
+      var target = document.querySelector(".note-row.note-forbidden[data-note-id='" + this.dataset.noteId + "']");
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.classList.remove("is-highlighted");
@@ -416,7 +478,7 @@
         els.sourcePillText.textContent = "RECORDED · запись";
       } else {
         els.sourcePill.classList.add("source-live");
-        els.sourcePillText.textContent = "LIVE · SDK";
+        els.sourcePillText.textContent = report.baseline.source && report.candidate.source ? "LIVE · SDK" : "LIVE";
       }
 
       els.unitZec.classList.toggle("is-active", state.unit === "zec");
@@ -436,7 +498,8 @@
       clear(els.verdictInline);
       els.verdictInline.className = "verdict-inline verdict-" + report.verdict;
       els.verdictInline.appendChild(el("span", "dot"));
-      var primaryCode = report.findings.length > 0 ? " · " + report.findings[0].code : "";
+      var primary = report.findings.find(function (item) { return item.code !== "POLICY_DRIFT"; });
+      var primaryCode = m.forbiddenNotes.length ? " · FORBIDDEN_SOURCE" : primary ? " · " + primary.code : "";
       var verdictLabel =
         report.verdict === "fail"
           ? "FAIL" + primaryCode
@@ -448,14 +511,14 @@
       els.caseEyebrow.textContent = c.context + " · mode=" + report.mode;
 
       if (report.verdict === "fail" && m.forbiddenNotes.length > 0) {
-        var firstForb = m.forbiddenNotes[0];
         els.heroTitle.textContent =
-          "Запрошен " + reqText + " при разрешённых " + allowText +
-          " — кандидат взял запрещённый " + poolDisplayName(firstForb.pool);
+          "Платёж " + reqText + " при доступных " + allowText +
+          " — " + forbiddenSummary(m);
         els.heroSubtitle.textContent =
-          "Разрешён только " + allowedPools + " (" + allowText + "). Вариант " + report.baseline.profile +
-          " отказал; вариант " + report.candidate.profile + " подтянул Note #" + firstForb.id +
-          " (" + formatAmount(firstForb.zat, unit) + ", " + poolDisplayName(firstForb.pool) + ").";
+          "Разрешено тратить из " + allowedPools + ". Вне разрешённых пулов — " +
+          m.forbiddenNotes.map(function (note) {
+            return "Note #" + note.id + " (" + formatAmount(note.zat, unit) + ", " + poolDisplayName(note.pool) + ")";
+          }).join(", ") + ".";
       } else if (report.verdict === "pass") {
         els.heroTitle.textContent = "Ограничение " + allowedPools + " соблюдено";
         els.heroSubtitle.textContent =
@@ -484,6 +547,8 @@
 
       // Calibrated Scale
       var maxScale = m.totalBalanceZat > m.requestedZat ? m.totalBalanceZat : m.requestedZat;
+      els.budgetBar.setAttribute("aria-label", "Разрешено " + allowText + " из " +
+        formatAmount(m.totalBalanceZat, unit) + ", запрошено " + reqText);
       clear(els.budgetBar);
       clear(els.barLabels);
       var orderedNotes = c.notes.slice().sort(function (a, b) {
@@ -546,7 +611,7 @@
             "В " + poolDisplayName(c.payment.to_pool) +
             (m.shortfallZat > 0n
               ? " · не хватает " + formatAmount(m.shortfallZat, unit)
-              : " · средств в пуле достаточно")
+              : " · платёж покрыт без учёта комиссии")
         },
         {
           label: m.forbiddenNotes.length > 0 ? "Запрещённый вход" : "Запрещённые входы",
@@ -559,7 +624,7 @@
                     return "Note #" + n.id + " (" + poolDisplayName(n.pool) + ")";
                   })
                   .join(", ")
-              : "Не использованы",
+              : report.verdict === "incomplete" ? "Недостаточно данных" : "В отчёте не отмечены",
           jumpable: m.forbiddenNotes.length > 0
         }
       ];
@@ -572,6 +637,7 @@
           var jumpBtn = el("button", "link-action", "К Note #" + m.forbiddenNotes[0].id + " \u2193");
           jumpBtn.type = "button";
           jumpBtn.id = "focus-forbidden-btn";
+          jumpBtn.dataset.noteId = m.forbiddenNotes[0].id;
           jumpBtn.addEventListener("click", jumpToForbiddenNote);
           kHead.appendChild(jumpBtn);
         }
@@ -593,7 +659,12 @@
 
       var statusClass = "status-incomplete";
       var statusText = "Нет данных";
-      if (hasForbidden) {
+      if (side.status === "error" || side.status === "unsupported") {
+        statusText = side.status === "unsupported" ? "Не поддерживается" : "Ошибка адаптера";
+      } else if (planSummary && !canShowPass(side, planSummary, m.shortfallZat)) {
+        statusClass = "status-fail";
+        statusText = "Некорректный план";
+      } else if (hasForbidden) {
         statusClass = "status-fail";
         statusText = "Нарушение · FORBIDDEN_SOURCE";
       } else if (hasOtherError) {
@@ -602,15 +673,12 @@
       } else if (report.verdict === "incomplete") {
         statusClass = "status-incomplete";
         statusText = "Неполная проверка";
-      } else if (side.status === "insufficient" && m.shortfallZat > 0n) {
+      } else if (side.status === "insufficient" && canShowPass(side, planSummary, m.shortfallZat)) {
         statusClass = "status-pass";
         statusText = "Ожидаемый отказ";
       } else if (side.status === "planned") {
         statusClass = "status-pass";
         statusText = "Допустимый план";
-      } else if (side.status === "error" || side.status === "unsupported") {
-        statusClass = "status-incomplete";
-        statusText = side.status === "unsupported" ? "Не поддерживается" : "Ошибка адаптера";
       } else if (side.status === "insufficient") {
         statusClass = "status-warn";
         statusText = "Отказ · нужна проверка";
@@ -623,7 +691,7 @@
       var head = el("div", "variant-head");
       var idWrap = el("div", "variant-id");
       idWrap.appendChild(el("span", "variant-role", sideKey === "baseline" ? "baseline" : "candidate"));
-      idWrap.appendChild(el("h3", "variant-profile", side.profile));
+      idWrap.appendChild(el("h3", "variant-profile", side.profile || "профиль неизвестен"));
 
       var st = el("span", "status-inline " + statusClass);
       st.appendChild(el("span", "dot"));
@@ -642,7 +710,7 @@
       pair.appendChild(el("span", "policy-k", "allowed:"));
       pair.appendChild(el("span", "policy-v", describePoolList(report.case.allowed)));
       pair.appendChild(el("span", "policy-k", "\u2192 SDK:"));
-      pair.appendChild(el("span", "policy-v", describePoolList(side.effective_allowed)));
+      pair.appendChild(el("span", "policy-v", side.source === null ? "вызова не было" : describePoolList(side.effective_allowed)));
       polRow.appendChild(pair);
       if (hasDrift) {
         polRow.appendChild(el("span", "drift-note", "POLICY_DRIFT"));
@@ -653,7 +721,11 @@
       // Plain-language explanation
       var reasonSec = el("div", "col-section");
       var reasonP = el("p", "plain-reason");
-      if (side.status === "insufficient" && m.shortfallZat > 0n) {
+      if (planSummary && !planSummary.balancesMatch) {
+        reasonP.textContent = "Сумма входов не совпадает с суммой платежа, сдачи и комиссии.";
+      } else if (planSummary && !planSummary.paymentMatches) {
+        reasonP.textContent = "Пул или сумма платежа в плане отличаются от запроса.";
+      } else if (side.status === "insufficient" && statusClass === "status-pass") {
         reasonP.appendChild(el("strong", null, "Отказ корректен. "));
         reasonP.appendChild(
           document.createTextNode(
@@ -667,17 +739,19 @@
         reasonP.appendChild(el("strong", null, "Нарушено правило пользователя. "));
         reasonP.appendChild(
           document.createTextNode(
-            "Профиль " + side.profile + " не передал ограничение, и план включил запрещённую запись " +
+            "Запрещённые входы профиля " + side.profile + " — " +
               idsLabel + " (" + formatAmount(planSummary.forbiddenSumZat, unit) + ")."
           )
         );
-      } else if (side.status === "planned") {
+      } else if (side.status === "planned" && statusClass === "status-pass") {
         reasonP.appendChild(el("strong", null, "План допустим. "));
         reasonP.appendChild(
           document.createTextNode(
             "Запрещённых входов по отчёту C++-ядра не зафиксировано."
           )
         );
+      } else if (side.status === "planned") {
+        reasonP.textContent = hasOtherError ? "См. замечания к этому плану ниже." : "Проверка плана не завершена.";
       } else {
         reasonP.textContent =
           "Статус «" + side.status + "»" + (side.reason ? " (" + side.reason + ")" : "") +
@@ -702,7 +776,7 @@
           var note = planSummary.selectedNotes[i];
           var isForb = !!m.forbiddenBySide[sideKey][note.id];
           var row = el("div", "note-row" + (isForb ? " note-forbidden" : ""));
-          if (isForb) row.id = "forbidden-note-" + note.id;
+          if (isForb) row.dataset.noteId = note.id;
 
           var left = el("div", "note-row-left");
           left.appendChild(el("span", "note-id", "Note #" + note.id));
@@ -775,8 +849,9 @@
         }
         addKv(
           netDl,
-          "Сумма чистых балансов (= комиссия)",
-          formatAmount(planSummary.feeZat, unit, { signed: true }) + (planSummary.netSumMatchesFee ? " \u2713" : " \u2260"),
+          "Сумма чистых балансов",
+          formatAmount(planSummary.netSumZat, unit, { signed: true }) +
+            (planSummary.netSumMatchesFee ? " = комиссия" : " \u2260 комиссия"),
           true
         );
         netSec.appendChild(netDl);
@@ -794,6 +869,10 @@
         var emptyDl = el("dl", "kv-list");
         addKv(emptyDl, "status", side.status);
         addKv(emptyDl, "reason", side.reason || "не указана");
+        if (side.status === "insufficient") {
+          if (side.available_zat !== undefined) addKv(emptyDl, "Доступно", formatAmount(side.available_zat, unit));
+          if (side.required_zat !== undefined) addKv(emptyDl, "Требуется", formatAmount(side.required_zat, unit));
+        }
         addKv(emptyDl, "Сдача и комиссия", "не возвращались (план не создан)");
         emptySec.appendChild(emptyDl);
         body.appendChild(emptySec);
@@ -822,13 +901,21 @@
     function renderDetails(report, m) {
       var c = report.case;
       var unit = state.unit;
-      var baseSelected = Object.create(null);
-      var candSelected = Object.create(null);
-      if (report.baseline.status === "planned") {
-        report.baseline.selected_ids.forEach(function (id) { baseSelected[id] = true; });
-      }
-      if (report.candidate.status === "planned") {
-        report.candidate.selected_ids.forEach(function (id) { candSelected[id] = true; });
+
+      function selectionCell(sideKey, label, id) {
+        var side = report[sideKey];
+        var selected = side.status === "planned" && side.selected_ids.includes(id);
+        var cell = el("td", selected ? "" : "text-muted");
+        cell.setAttribute("data-label", label + " (" + (side.profile || "—") + ")");
+        if (selected && m.forbiddenBySide[sideKey][id]) {
+          var flag = el("span", "forbidden-flag");
+          flag.appendChild(makeBanIcon());
+          flag.appendChild(el("span", null, "Выбран (нарушение)"));
+          cell.appendChild(flag);
+        } else {
+          cell.textContent = selected ? "Выбран" : "—";
+        }
+        return cell;
       }
 
       els.notesCountBadge.textContent = c.notes.length + " шт. · " + formatAmount(m.totalBalanceZat, unit);
@@ -853,29 +940,12 @@
         var tdRule = el("td", allowed ? "text-pass" : "text-fail", allowed ? "Разрешён" : "Запрещён");
         tdRule.setAttribute("data-label", "Правило");
 
-        var tdBase = el("td", baseSelected[note.id] ? "" : "text-muted", baseSelected[note.id] ? "Выбран" : "\u2014");
-        tdBase.setAttribute("data-label", "Базовый (" + report.baseline.profile + ")");
-
-        var tdCand = el("td");
-        tdCand.setAttribute("data-label", "Кандидат (" + report.candidate.profile + ")");
-        if (candSelected[note.id] && m.forbiddenBySide.candidate[note.id]) {
-          var flag = el("span", "forbidden-flag");
-          flag.appendChild(makeBanIcon());
-          flag.appendChild(el("span", null, "Выбран (нарушение)"));
-          tdCand.appendChild(flag);
-        } else if (candSelected[note.id]) {
-          tdCand.textContent = "Выбран";
-        } else {
-          tdCand.className = "text-muted";
-          tdCand.textContent = "\u2014";
-        }
-
         tr.appendChild(tdId);
         tr.appendChild(tdPool);
         tr.appendChild(tdAmount);
         tr.appendChild(tdRule);
-        tr.appendChild(tdBase);
-        tr.appendChild(tdCand);
+        tr.appendChild(selectionCell("baseline", "Базовый", note.id));
+        tr.appendChild(selectionCell("candidate", "Кандидат", note.id));
         els.notesTbody.appendChild(tr);
       }
 
@@ -993,6 +1063,7 @@
     formatZatToZec: formatZatToZec,
     formatZatExact: formatZatExact,
     formatAmount: formatAmount,
+    forbiddenSummary: forbiddenSummary,
     validateReportShape: validateReportShape,
     deriveDisplayMetrics: deriveDisplayMetrics
   };

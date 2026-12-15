@@ -68,6 +68,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-wrap: anywhere;
   background: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
@@ -142,6 +143,7 @@ code,
 
 .brand-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -242,6 +244,7 @@ code,
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
@@ -875,6 +878,7 @@ code,
 
 .note-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1165,11 +1169,13 @@ code,
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .topbar-inner {
     flex-wrap: wrap;
   }
+}
 
+@media (max-width: 960px) {
   .summary-header,
   .diff-frame,
   .details-frame {

@@ -88,6 +88,106 @@ test("validateReportShape rejects invalid versions, duplicate IDs, and fractiona
   assert.match(app.validateReportShape(fractional), /payment/);
 });
 
+test("pre-SDK errors are readable but cannot be displayed as successful SDK results", () => {
+  const report = structuredClone(fixtureJs);
+  report.mode = "recorded";
+  report.verdict = "incomplete";
+  report.findings = [];
+  Object.assign(report.baseline, {
+    source: "sdk", sdk_version: "0.25.0", available_zat: 90000000, required_zat: 100010000
+  });
+  report.candidate = {
+    v: 1, request_id: null, profile: null, source: null, sdk_version: "0.25.0",
+    effective_allowed: [], status: "error", reason: "invalid JSON"
+  };
+  assert.equal(app.validateReportShape(report), null);
+  report.candidate.status = "unsupported";
+  assert.equal(app.validateReportShape(report), null);
+  assert.match(app.validateReportShape({ ...report, verdict: "pass" }), /pass/);
+  report.candidate.status = "insufficient";
+  assert.match(app.validateReportShape(report), /source/);
+  report.candidate = { ...report.baseline, required_zat: -1 };
+  assert.match(app.validateReportShape(report), /сумму/);
+});
+
+test("import checks enum values, sources, pool names and the monetary range", () => {
+  for (const change of [
+    r => { r.mode = "constructor"; },
+    r => { r.verdict = ["pass"]; },
+    r => { r.candidate.status = "__proto__"; },
+    r => { r.mode = "live"; },
+    r => { r.findings[0].side = "__proto__"; },
+    r => { r.findings[0].note_ids = ["3"]; },
+    r => { r.findings[0].side = "baseline"; },
+    r => { r.case.allowed.push("ironwood"); },
+    r => { r.case.notes[1].pool = "unknown"; },
+    r => { r.case.notes[1].id = 2 ** 32; },
+    r => { r.case.notes[0].zat = 2100000000000000; },
+    r => { r.candidate.effective_allowed = [null]; },
+    r => { r.candidate.request_id = " "; }
+  ]) {
+    const report = structuredClone(fixtureJs);
+    change(report);
+    assert.ok(app.validateReportShape(report), String(change));
+  }
+});
+
+test("selected IDs may be reordered by the SDK but cannot be missing, repeated or unknown", () => {
+  const report = structuredClone(fixtureJs);
+  report.candidate.selected_ids = [3, 1, 2];
+  assert.equal(app.validateReportShape(report), null);
+  assert.equal(app.deriveDisplayMetrics(report).candidatePlan.selectedSumZat, 110000000n);
+  for (const ids of [[], [3, 1, 1], [3, 1, 99], [3, 1, "2"]]) {
+    report.candidate.selected_ids = ids;
+    assert.match(app.validateReportShape(report), /selected_ids/);
+  }
+});
+
+test("a refusal with enough permitted funds for the payment alone is ambiguous", () => {
+  const report = structuredClone(fixtureJs);
+  report.candidate = { ...report.baseline, request_id: "pool-001-b" };
+  report.verdict = "pass";
+  report.findings = [];
+  assert.equal(app.validateReportShape(report), null);
+  report.case.notes[1].zat = 45000000;
+  assert.match(app.validateReportShape(report), /pass/);
+  report.verdict = "incomplete";
+  assert.equal(app.validateReportShape(report), null);
+});
+
+test("T6: preserve the actual net sum for diagnostics and reject a contradictory pass", () => {
+  const report = structuredClone(fixtureJs);
+  report.findings = [];
+  report.candidate.fee_zat += 1;
+  assert.equal(app.validateReportShape(report), null);
+  const plan = app.deriveDisplayMetrics(report).candidatePlan;
+  assert.equal(plan.netSumZat, 20000n);
+  assert.equal(plan.balancesMatch, false);
+  assert.equal(plan.netSumMatchesFee, false);
+  report.verdict = "pass";
+  assert.match(app.validateReportShape(report), /pass/);
+  report.candidate.fee_zat -= 1;
+  report.candidate.payment.to_pool = "sapling";
+  assert.match(app.validateReportShape(report), /pass/);
+});
+
+test("T8: identify violations on either side or both without double-counting notes", () => {
+  const report = structuredClone(fixtureJs);
+  assert.match(app.forbiddenSummary(app.deriveDisplayMetrics(report)), /кандидат/);
+  assert.match(app.validateReportShape({ ...report, verdict: "pass" }), /pass/);
+  report.baseline = { ...report.candidate, request_id: "pool-001-a" };
+  report.findings.push({ ...report.findings[0], side: "baseline" });
+  assert.equal(app.validateReportShape(report), null);
+  const both = app.deriveDisplayMetrics(report);
+  assert.match(app.forbiddenSummary(both), /оба варианта/);
+  assert.equal(both.forbiddenTotalZat, 20000000n);
+  assert.deepEqual(both.baselinePlan.forbiddenIds, [3]);
+  assert.deepEqual(both.candidatePlan.forbiddenIds, [3]);
+  report.findings = report.findings.filter(f => f.side === "baseline");
+  report.candidate = fixtureJs.baseline;
+  assert.match(app.forbiddenSummary(app.deriveDisplayMetrics(report)), /базовый/);
+});
+
 test("offline static audit: zero network URLs, zero external fonts, zero fetch/innerHTML", () => {
   const files = ["index.html", "styles.css", "app.js", "fixture.js"];
   for (const name of files) {
