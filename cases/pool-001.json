@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "id": "pool-001",
+  "context": "nu63-main-3500000",
+  "allowed": [
+    "ironwood"
+  ],
+  "payment": {
+    "to_pool": "ironwood",
+    "zat": 100000000
+  },
+  "notes": [
+    {
+      "id": 1,
+      "pool": "ironwood",
+      "zat": 55000000
+    },
+    {
+      "id": 2,
+      "pool": "ironwood",
+      "zat": 35000000
+    },
+    {
+      "id": 3,
+      "pool": "sapling",
+      "zat": 20000000
+    }
+  ]
+}
