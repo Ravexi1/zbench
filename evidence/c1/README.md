@@ -41,12 +41,12 @@ To check that no network is needed after the build:
 unshare -rn "${CARGO_TARGET_DIR:-target}/debug/zbench-zcash-adapter" < ../../evidence/c1/requests.jsonl
 ```
 
-## To agree with the team
+## Contract v1 after review
 
-1. **Noise in the reduction example.** `FixedNotes` takes notes in order and stops once they cover the amount. With notes 4–7 at the end, reduction removes notes the violating plan never used. Suggestion: put them first.
+1. **Noise in the reduction example.** Use `noise-first` for T5 as described in the [contract](../../docs/CONTRACT.md). In this run, placing notes 4–7 first made all seven notes part of the plan.
 2. **Order of `selected_ids`.** The SDK returned `[3, 1, 2]`, the hand-written fixture has `[1, 2, 3]`. Compare them as a set. The adapter keeps the SDK's order.
-3. **Refusal fields.** The SDK returns both amounts. The adapter reports them as `available_zat` and `required_zat`, which the contract does not name yet.
-4. **`source: null`.** The adapter answers this when it rejects a request before calling the SDK. The contract only describes `sdk` and `fixture`.
+3. **Refusal fields.** The adapter reports `available_zat` and `required_zat` when the SDK returns those amounts.
+4. **`source: null`.** The adapter uses this value for `error` or `unsupported` before calling the SDK. The viewer accepts these failures in incomplete reports.
 5. **The Orchard pool.** The SDK's default policy permits it too. It is left out of `effective_allowed` because contract v1 has no such pool.
 
 ## What this run does not prove
