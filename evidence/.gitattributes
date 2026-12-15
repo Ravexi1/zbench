@@ -1,0 +1,2 @@
+# Recorded runs are compared byte for byte.
+*.jsonl text eol=lf
