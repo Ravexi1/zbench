@@ -37,8 +37,7 @@ struct Request {
 #[serde(deny_unknown_fields)]
 struct Case {
     v: u32,
-    #[serde(rename = "id")]
-    _id: String,
+    id: String,
     context: String,
     allowed: Vec<Pool>,
     payment: Output,
@@ -115,22 +114,42 @@ pub enum Outcome {
 
 /// Answers one request line. Never panics on bad input: it becomes `unsupported` or `error`.
 pub fn handle_line(line: &str) -> Response {
-    let request: Request = match serde_json::from_str(line) {
+    handle_bytes(line.as_bytes())
+}
+
+/// Decode a single framed message, including invalid UTF-8, without losing subsequent requests.
+pub fn handle_bytes(line: &[u8]) -> Response {
+    let request: Request = match serde_json::from_slice(line) {
         Ok(request) => request,
         Err(e) => {
             // Echo whatever identifies the request, so that the caller can match the failure.
-            let raw: serde_json::Value = serde_json::from_str(line).unwrap_or_default();
+            let raw: serde_json::Value = serde_json::from_slice(line).unwrap_or_default();
             let text = |key: &str| raw.get(key).and_then(|v| v.as_str()).map(str::to_owned);
+            // Serde's full error can contain arbitrary field names or values from the input.
+            let problem = if e.is_data() {
+                "invalid fields"
+            } else {
+                "invalid JSON"
+            };
             return not_called(
                 text("request_id"),
                 text("profile"),
                 Outcome::Error {
-                    reason: format!("invalid message: {e}"),
+                    reason: format!("{problem} at line {}, column {}", e.line(), e.column()),
                 },
             );
         }
     };
 
+    if request.request_id.trim().is_empty() || request.case.id.trim().is_empty() {
+        return not_called(
+            Some(request.request_id),
+            Some(request.profile),
+            Outcome::Error {
+                reason: "request_id and case.id must be nonempty".to_owned(),
+            },
+        );
+    }
     let (request_id, profile_name) = (Some(request.request_id), Some(request.profile));
     let profile = match profile_name.as_deref() {
         Some("respect") => Profile::Respect,
@@ -160,8 +179,8 @@ pub fn handle_line(line: &str) -> Response {
 fn not_called(request_id: Option<String>, profile: Option<String>, outcome: Outcome) -> Response {
     Response {
         v: VERSION,
-        request_id,
-        profile,
+        request_id: request_id.filter(|id| !id.trim().is_empty()),
+        profile: profile.filter(|name| !name.trim().is_empty()),
         source: None,
         sdk_version: SDK_VERSION,
         effective_allowed: vec![],

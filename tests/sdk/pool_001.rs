@@ -115,15 +115,27 @@ fn bad_input_never_looks_like_an_sdk_answer() {
         *request.pointer_mut(pointer).unwrap() = value;
         request.to_string()
     };
+    let too_many: Vec<_> = (1..=65)
+        .map(|id| json!({"id": id, "pool": "ironwood", "zat": 1}))
+        .collect();
     let cases = [
+        ("error", with("/request_id", json!(""))),
+        ("error", with("/case/id", json!("   "))),
         ("error", with("/case/notes/1/id", json!(1))),
         ("error", with("/case/notes/1/id", json!(0))),
+        ("error", with("/case/notes/1/id", json!(4_294_967_296u64))),
         ("error", with("/case/notes/1/zat", json!(0))),
         ("error", with("/case/notes/1/zat", json!(-5))),
         ("error", with("/case/notes/1/zat", json!(0.5))),
         ("error", with("/case/notes/1/zat", json!(u64::MAX))),
+        (
+            "error",
+            with("/case/notes/1/zat", json!(2_100_000_000_000_000u64)),
+        ),
+        ("error", with("/case/payment/zat", json!(0))),
         ("error", with("/case/notes/1/pool", json!("orchard"))),
         ("error", with("/case/notes", json!([]))),
+        ("error", with("/case/notes", json!(too_many))),
         ("error", with("/case/allowed", json!([]))),
         (
             "error",
@@ -146,6 +158,47 @@ fn bad_input_never_looks_like_an_sdk_answer() {
         assert_eq!(response["status"], status, "{line}\n{response}");
         assert_eq!(response["source"], Value::Null, "{line}");
     }
+}
+
+#[test]
+fn invalid_values_are_not_copied_into_error_messages() {
+    let mut bad = pool_001("respect", &["ironwood"]);
+    bad["case"]["notes"][0]["pool"] = json!("private-input");
+    let response = answer(&bad);
+    assert_eq!(response["status"], "error");
+    assert_eq!(response["request_id"], "r1");
+    assert!(
+        !response["reason"]
+            .as_str()
+            .unwrap()
+            .contains("private-input")
+    );
+}
+
+#[test]
+fn a_bad_line_does_not_interrupt_the_recorded_run() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_zbench-zcash-adapter"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    input.write_all(b"\xff\n").unwrap();
+    input
+        .write_all(include_bytes!("../../evidence/c1/requests.jsonl"))
+        .unwrap();
+    drop(input);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let (first, rest) = stdout.split_once('\n').unwrap();
+    let invalid: Value = serde_json::from_str(first).unwrap();
+    assert_eq!(invalid["status"], "error");
+    assert_eq!(invalid["source"], Value::Null);
+    assert_eq!(rest, include_str!("../../evidence/c1/responses.jsonl"));
 }
 
 #[test]
