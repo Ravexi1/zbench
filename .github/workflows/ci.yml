@@ -47,10 +47,10 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DZBENCH_TEST_ADAPTER="$PWD/$ADAPTER"
           cmake --build build --parallel
 
+      # An empty selection must fail in both suites, even if the other suite runs.
       - name: Test the core without the SDK
-        run: ctest --test-dir build --output-on-failure --exclude-regex '^sdk$'
+        run: ctest --test-dir build --output-on-failure --exclude-regex '^sdk$' --no-tests=error
 
-      # CMake leaves this suite out when it has no adapter, so an empty selection must fail.
       - name: Test the core on the real SDK
         run: ctest --test-dir build --output-on-failure --tests-regex '^sdk$' --no-tests=error
 
