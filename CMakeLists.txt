@@ -21,7 +21,7 @@ endif()
 
 find_package(Threads REQUIRED)
 add_library(zbench_core core/scenario.cpp core/check.cpp core/reduce.cpp core/adapter.cpp
-                        core/benchmark.cpp)
+                        core/benchmark.cpp core/fuzz.cpp)
 target_include_directories(zbench_core PUBLIC core)
 target_link_libraries(zbench_core PUBLIC nlohmann_json::nlohmann_json PRIVATE Threads::Threads)
 target_compile_features(zbench_core PUBLIC cxx_std_20)
@@ -36,6 +36,9 @@ if(BUILD_TESTING)
   add_executable(zbench_reducer_test tests/core/reducer.cpp)
   target_link_libraries(zbench_reducer_test PRIVATE zbench_core)
   add_test(NAME reducer COMMAND zbench_reducer_test)
+  add_executable(zbench_fuzz_test tests/core/fuzz.cpp)
+  target_link_libraries(zbench_fuzz_test PRIVATE zbench_core)
+  add_test(NAME fuzz COMMAND zbench_fuzz_test)
   find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
   add_test(NAME core COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/cli.py $<TARGET_FILE:zbench>)

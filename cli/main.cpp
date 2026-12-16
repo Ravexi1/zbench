@@ -1,4 +1,4 @@
-#include "zbench.hpp"
+#include "fuzz.hpp"
 
 #include <cerrno>
 #include <charconv>
@@ -20,8 +20,13 @@ constexpr auto help = R"(ZBench v1 | synthetic cases only
                      [--save-pair DIR] [--reduce] [--small FILE]
   zbench inspect CASE BEFORE AFTER [--out FILE]
   zbench bench CASE... [--jobs 4] [--repeat 1] [--adapter PATH] [--out FILE]
+  zbench fuzz [--cases 100] [--threads 4] [--seed 42] [--start 0]
+              [--baseline respect] [--candidate drop-setting] [--reduce-all]
+              [--artifacts DIR] [--adapter PATH] [--timeout-ms 5000] [--out FILE]
 
 Profiles: respect, drop-setting. Reports default to stdout. --small implies --reduce.
+Fuzz creates a fresh run directory under out/fuzz or --artifacts DIR.
+--start is a zero-based index. --reduce-all shrinks every confirmed policy failure.
 Exit codes: 0 pass, 1 confirmed failure, 2 incomplete or invalid input.
 )";
 
@@ -34,6 +39,8 @@ struct Options {
     std::vector<fs::path> inputs;
     Profiles profiles;
     fs::path output, small, capture;
+    fs::path artifacts = "out/fuzz";
+    FuzzOptions fuzz;
     fs::path adapter;
     std::chrono::milliseconds timeout{5000};
     unsigned jobs = 4;
@@ -41,11 +48,19 @@ struct Options {
     bool shrink = false;
 };
 
+unsigned number(const std::string& value) {
+    unsigned n{};
+    const auto end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, n);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) usage();
+    return n;
+}
+
 Options parse(int argc, char** argv) {
     Options opts;
     opts.command = argv[1];
     const auto& cmd = opts.command;
-    if (cmd != "check" && cmd != "inspect" && cmd != "validate" && cmd != "bench") usage();
+    if (cmd != "check" && cmd != "inspect" && cmd != "validate" && cmd != "bench" && cmd != "fuzz") usage();
     const char* target = std::getenv("CARGO_TARGET_DIR");
     opts.adapter = fs::path(target && *target ? target : "adapters/zcash/target") /
                    "release/zbench-zcash-adapter";
@@ -61,11 +76,20 @@ Options parse(int argc, char** argv) {
             opts.shrink = true;
             continue;
         }
+        if (cmd == "fuzz" && key == "--reduce-all") {
+            opts.fuzz.reduce_all = true;
+            continue;
+        }
         if (++i >= argc) usage();
         const std::string value = argv[i];
         if (value.empty() || value.starts_with("--")) usage();
         if (key == "--out") opts.output = value;
-        else if (cmd != "check" && cmd != "bench") usage();
+        else if (cmd == "inspect") usage();
+        else if (cmd == "fuzz" && key == "--cases") opts.fuzz.cases = number(value);
+        else if (cmd == "fuzz" && key == "--threads") opts.fuzz.threads = number(value);
+        else if (cmd == "fuzz" && key == "--seed") opts.fuzz.seed = number(value);
+        else if (cmd == "fuzz" && key == "--start") opts.fuzz.start = number(value);
+        else if (cmd == "fuzz" && key == "--artifacts") opts.artifacts = value;
         else if (key == "--small" && cmd == "check") {
             opts.shrink = true;
             opts.small = value;
@@ -75,16 +99,17 @@ Options parse(int argc, char** argv) {
             if (value != "respect" && value != "drop-setting") usage();
             (key == "--baseline" ? opts.profiles.baseline : opts.profiles.candidate) = value;
         } else if (key == "--timeout-ms" || (cmd == "bench" && (key == "--jobs" || key == "--repeat"))) {
-            unsigned number = 0;
-            const auto end = value.data() + value.size();
-            const auto parsed = std::from_chars(value.data(), end, number);
-            if (parsed.ec != std::errc{} || parsed.ptr != end || !number || number > 600000) usage();
-            if (key == "--jobs") opts.jobs = number;
-            else if (key == "--repeat") opts.repeat = number;
-            else opts.timeout = std::chrono::milliseconds(number);
+            const auto n = number(value);
+            if (!n || n > 600000) usage();
+            if (key == "--jobs") opts.jobs = n;
+            else if (key == "--repeat") opts.repeat = n;
+            else opts.timeout = std::chrono::milliseconds(n);
         } else usage();
     }
-    if (cmd == "bench" ? opts.inputs.empty() : opts.inputs.size() != (cmd == "inspect" ? 3u : 1u)) usage();
+    if (cmd == "fuzz") {
+        if (!opts.inputs.empty()) usage();
+        validate(opts.fuzz);
+    } else if (cmd == "bench" ? opts.inputs.empty() : opts.inputs.size() != (cmd == "inspect" ? 3u : 1u)) usage();
 
     std::set<fs::path> paths;
     for (const auto& path : opts.inputs) paths.insert(fs::weakly_canonical(fs::absolute(path)));
@@ -139,10 +164,57 @@ void emit(const fs::path& path, const Json& document) {
     }
 }
 
+int run_fuzz(const Options& opts, const Planner& planner) {
+    fs::create_directories(opts.artifacts);
+    auto pattern = (opts.artifacts / ("seed-" + std::to_string(opts.fuzz.seed) + "-XXXXXX")).string();
+    if (!::mkdtemp(pattern.data())) throw Problem("WRITE_ERROR", "Cannot create fuzz run directory.");
+    const fs::path dir(pattern);
+    std::cerr << "Artifacts: " << dir << '\n';
+    std::ofstream issues(dir / "issues.jsonl");
+    if (!issues) throw Problem("WRITE_ERROR", "Cannot open the issue log.");
+    auto save = [&](const FuzzItem& item) {
+        const auto done = item.index - opts.fuzz.start + 1;
+        if (opts.fuzz.cases >= 500 && done % (opts.fuzz.cases / 10) == 0)
+            std::cerr << "Checked " << done << "/" << opts.fuzz.cases << '\n';
+        if (exit_code(item.report) == 0) return;
+        auto report = item.report;
+        report["mode"] = "recorded";
+        issues << Json{{"index", item.index}, {"family", item.family}, {"report", report}} << '\n';
+        if (!issues) throw Problem("WRITE_ERROR", "Cannot write the issue log.");
+        if (report.at("reduction").is_null()) return;
+
+        const auto example = dir / text(report.at("case").at("id"));
+        emit(example / "case.json", report.at("case"));
+        emit(example / "report.json", report);
+        if (!item.replay.is_null()) {
+            auto replay = item.replay;
+            replay["mode"] = "recorded";
+            emit(example / "replay.json", replay);
+            if (exit_code(report) == 1) emit(example / "small.json", replay.at("case"));
+        }
+    };
+    auto result = fuzz(opts.fuzz, opts.profiles, planner, save);
+    issues.close();
+    if (!issues) throw Problem("WRITE_ERROR", "Cannot finish the issue log.");
+    result["artifacts"] = dir.string();
+    emit(dir / "summary.json", result);
+    emit(opts.output, result);
+    std::cerr << "Scenarios tested: " << result.at("tested")
+              << "\nPolicy violations: " << result.at("policy_violations")
+              << "\nIncomplete checks: " << result.at("incomplete")
+              << "\nVerified replays: " << result.at("verified_replays") << '\n';
+    const auto& smallest = result.at("smallest");
+    if (!smallest.is_null())
+        std::cerr << "Smallest verified case: " << smallest.at("notes") << " note(s) in "
+                  << dir / text(smallest.at("id")) / "small.json" << '\n';
+    return exit_code(result);
+}
+
 int run(const Options& opts) {
     const Planner planner = [&](const Json& request) {
         return invoke(opts.adapter.string(), request, opts.timeout);
     };
+    if (opts.command == "fuzz") return run_fuzz(opts, planner);
     if (opts.command == "bench") {
         std::vector<Scenario> inputs;
         for (const auto& path : opts.inputs) inputs.emplace_back(read_json(path));

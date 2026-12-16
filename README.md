@@ -79,9 +79,34 @@ build/zbench inspect cases/pool-001.json cases/recorded/before.json \
 
 Use `build/zbench validate cases/noisy.json` to check the input alone. The [contract and CLI reference](docs/CONTRACT.md) cover capture format, timeouts, reduction and benchmarks.
 
+### Find a regression when both plans succeed
+
+Open [the recorded replay](cases/fuzz-42-55/replay.json) in the viewer. Both profiles plan the same 19,837,935 zat payment. The user permits only Sapling inputs. The candidate cuts the fee from 20,000 to 10,000 zat by choosing Ironwood note 4. A test that checked only success and fees would miss this violation.
+
+Reproduce [the ten-note case](cases/fuzz-42-55/report.json) by index, then check the [two-note input](cases/fuzz-42-55/small.json) with the setting restored. Expect exit codes `1` and `0` respectively.
+
+```bash
+build/zbench fuzz --seed 42 --start 55 --cases 1
+build/zbench check cases/fuzz-42-55/small.json --candidate respect --out out/fixed-55.json
+```
+
+Run the same synthetic scenarios under both settings with the pinned SDK adapter.
+
+```bash
+build/zbench fuzz --cases 10000 --threads 8 --seed 42 --out out/dropped.json
+build/zbench fuzz --cases 10000 --threads 8 --seed 42 --candidate respect --out out/restored.json
+```
+
+| Candidate | Scenarios | Forbidden sources | Incomplete | Exit |
+| --- | ---: | ---: | ---: | ---: |
+| `drop-setting` | 10,000 | 4,320 | 0 | 1 |
+| `respect` | 10,000 | 0 | 0 | 0 |
+
+These counts describe a deliberate caller error on targeted synthetic inputs. Each run writes a fresh directory under `out/fuzz/`. The summary's `artifacts` field points to the full issue log and individual examples. The first run reproduced 10 representative failures after reduction. Use [`--reduce-all`](docs/CONTRACT.md#fuzz) to repeat the process for every policy violation.
+
 ## 6. Testing
 
-Run from the repository root. A full build registers `reducer`, `core` and `sdk` in CTest. The SDK suite requires the real executable. Its tests check specific verdicts, sides and note IDs, including the expected red path.
+Run from the repository root. A full build registers `reducer`, `fuzz`, `core` and `sdk` in CTest. The SDK suite requires the real executable. It checks specific verdicts, sides and note IDs, compares the ordered issue logs from one and four threads and regenerates the saved example.
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -95,7 +120,7 @@ The first acceptance test is a 1 ZEC payment with only 0.90 ZEC in the permitted
 
 The experiment deliberately changes a caller setting in a test adapter. The SDK honored both settings in the recorded runs. The check concerns the wallet's promise to its user. It cannot certify anonymity, identify real users or establish that any deployed wallet is affected.
 
-**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, and generated the C++20 core, CLI, test cases and integration checks for Ravexi1. The recorded pair comes from the pinned Rust adapter. The C++ report can be regenerated with the commands above. Human review and a complete third-party license inventory remain part of the release checklist.
+**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, and generated the C++20 core, CLI, synthetic scenario generator, test cases and integration checks for Ravexi1. The recorded examples use the pinned Rust adapter. The commands above regenerate the reports. Human review and a complete third-party license inventory remain part of the release checklist.
 
 ## 8. Demo
 

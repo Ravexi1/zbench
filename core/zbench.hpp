@@ -71,6 +71,7 @@ struct Run {
 Json invoke(const std::string& executable, const Json& request, std::chrono::milliseconds timeout);
 Run check(const Scenario& input, const Profiles& profiles, const Planner& plan, int trial = 0);
 Json inspect(const Scenario& input, const Json& before, const Json& after);
+Json violation_signature(const Json& report);
 void reduce(Run& original, const Profiles& profiles, const Planner& plan);
 Json benchmark(std::span<const Scenario> cases, const Profiles& profiles,
                const Planner& planner, unsigned jobs, unsigned repeat);
