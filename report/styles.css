@@ -1317,7 +1317,12 @@ code,
     order: 3;
     border-top: 1px solid var(--border-hairline);
     padding-top: 6px;
-    overflow-x: auto;
+    flex-wrap: wrap;
+  }
+
+  .nav-link {
+    padding-inline: 6px;
+    white-space: nowrap;
   }
 
   .topbar-actions {

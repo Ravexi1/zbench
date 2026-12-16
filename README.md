@@ -68,7 +68,7 @@ build/zbench check out/small.json --candidate respect --out out/fixed.json
 build/zbench check cases/funded.json --candidate respect --out out/control.json
 ```
 
-The noisy case shrinks from seven notes to IDs 1, 2 and 3. Open any generated report in the viewer. The CLI exports `reduction.case` to `out/small.json` for replay. The viewer currently displays the original comparison and a reduction summary. A file containing just a case is input to the CLI.
+The noisy case shrinks from seven notes to IDs 1, 2 and 3. Open `out/report.json` in `report/index.html` and switch between the original and reduced comparisons. **Скачать small.json** downloads the confirmed `reduction.case` for replay with `zbench check`. The CLI saves the same input to `out/small.json`. An interrupted reduction or a failed replay disables the download.
 
 For a saved comparison without an SDK process, use the included request/response pairs. This command also reproduces the expected failure.
 
@@ -102,7 +102,7 @@ build/zbench fuzz --cases 10000 --threads 8 --seed 42 --candidate respect --out 
 | `drop-setting` | 10,000 | 4,320 | 0 | 1 |
 | `respect` | 10,000 | 0 | 0 | 0 |
 
-These counts describe a deliberate caller error on targeted synthetic inputs. Each run writes a fresh directory under `out/fuzz/`. The summary's `artifacts` field points to the full issue log and individual examples. The first run reproduced 10 representative failures after reduction. Use [`--reduce-all`](docs/CONTRACT.md#fuzz) to repeat the process for every policy violation.
+These counts describe a deliberate caller error on targeted synthetic inputs. Open `out/dropped.json` and `out/restored.json` in the offline viewer to compare the runs. Each run writes a fresh directory under `out/fuzz/`. The summary's `artifacts` field points to the full issue log and individual examples. The first run reproduced 10 representative failures after reduction. Use [`--reduce-all`](docs/CONTRACT.md#fuzz) to repeat the process for every policy violation.
 
 ## 6. Testing
 

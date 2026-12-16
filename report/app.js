@@ -121,10 +121,28 @@
       return label + ".reason должно содержать причину отказа или ошибки.";
     } else if (side.status === "insufficient" &&
         ((side.available_zat !== undefined && !isZat(side.available_zat)) ||
-         (side.required_zat !== undefined && !isZat(side.required_zat)))) {
+         (side.required_zat !== undefined && (!isZat(side.required_zat) || !side.required_zat)) ||
+         side.available_zat >= side.required_zat)) {
       return label + " содержит некорректную доступную или требуемую сумму.";
     }
     return null;
+  }
+
+  // The reducer can only delete notes. IDs, amounts, pools and wire order
+  // must survive unchanged, as must the full payment and original policy.
+  function isReductionOf(small, full) {
+    if (small.id !== full.id || small.context !== full.context ||
+        small.allowed.join() !== full.allowed.join() ||
+        small.payment.zat !== full.payment.zat || small.payment.to_pool !== full.payment.to_pool ||
+        Object.keys(small).length !== 6 || Object.keys(small.payment).length !== 2) return false;
+    var next = 0;
+    for (var note of small.notes) {
+      while (next < full.notes.length && full.notes[next].id !== note.id) next++;
+      var original = full.notes[next++];
+      if (!original || note.pool !== original.pool || note.zat !== original.zat ||
+          Object.keys(note).length !== 3) return false;
+    }
+    return true;
   }
 
   function validateReportShape(report) {
@@ -189,7 +207,7 @@
       if (!isPlainObject(red)) {
         return "Поле reduction должно быть объектом или null.";
       }
-      if (!isNonNegInt(red.attempts) || !VALID_STOPS.has(red.stop)) {
+      if (!isNonNegInt(red.attempts) || red.attempts > 128 || !VALID_STOPS.has(red.stop)) {
         return "Поле reduction должно содержать число попыток и допустимую причину остановки.";
       }
       var redErr = validateReportShape({
@@ -199,12 +217,13 @@
         baseline: red.baseline,
         candidate: red.candidate,
         verdict: red.verdict,
+        analysis: red.analysis,
         findings: red.findings,
         reduction: null
       });
       if (redErr) return "Поле reduction некорректно: " + redErr;
-      if (red.case.notes.length > c.notes.length) {
-        return "В reduction.case не может быть больше записей, чем в исходном случае.";
+      if (!isReductionOf(red.case, c)) {
+        return "В reduction.case допустимо только удаление записей с сохранением порядка.";
       }
     }
     if (report.verdict === "pass") {
@@ -229,27 +248,34 @@
     return "unknown";
   }
 
-  function validateFuzzExample(ex, label) {
+  function validateFuzzExample(ex, label, summary) {
     if (!isPlainObject(ex)) return label + " должен быть объектом.";
     if (!hasText(ex.id)) return label + ".id обязательно.";
     if (!isUint32(ex.index)) return label + ".index должен быть uint32.";
+    if (ex.index < summary.start || ex.index >= summary.start + summary.tested ||
+        ex.id !== "fuzz-" + summary.seed + "-" + ex.index) {
+      return label + " не относится к проверенному диапазону этой серии.";
+    }
     if (!hasText(ex.family)) return label + ".family обязательно.";
+    if (!isNonNegInt(summary.families[ex.family]) || !summary.families[ex.family]) {
+      return label + ".family отсутствует среди проверенных семейств.";
+    }
     if (!Number.isInteger(ex.original_notes) || ex.original_notes < 1 || ex.original_notes > 64) {
       return label + ".original_notes должно быть в диапазоне 1..64.";
     }
     if (!Number.isInteger(ex.notes) || ex.notes < 1 || ex.notes > ex.original_notes) {
       return label + ".notes должно быть в диапазоне 1..original_notes.";
     }
-    if (!isNonNegInt(ex.attempts)) return label + ".attempts должно быть неотрицательным целым.";
+    if (!isNonNegInt(ex.attempts) || ex.attempts > 128) return label + ".attempts вне диапазона 0..128.";
     return null;
   }
 
-  function validateCountMap(map, label) {
+  function validateCountMap(map, label, tested) {
     if (!isPlainObject(map)) return "Поле " + label + " должно быть объектом счётчиков.";
     var keys = Object.keys(map);
     for (var i = 0; i < keys.length; i++) {
-      if (!isNonNegInt(map[keys[i]])) {
-        return label + "[" + keys[i] + "] должно быть неотрицательным целым.";
+      if (!isNonNegInt(map[keys[i]]) || map[keys[i]] > tested) {
+        return label + "[" + keys[i] + "] должно быть целым от 0 до tested.";
       }
     }
     return null;
@@ -268,8 +294,9 @@
     if (!Number.isInteger(summary.threads) || summary.threads < 1 || summary.threads > 32) {
       return "Поле threads должно быть в диапазоне 1..32.";
     }
-    if (!hasText(summary.baseline) || !hasText(summary.candidate)) {
-      return "Поля baseline и candidate должны быть непустыми именами профилей.";
+    var profiles = ["respect", "drop-setting"];
+    if (!profiles.includes(summary.baseline) || !profiles.includes(summary.candidate)) {
+      return "В полях baseline и candidate ожидаются профили respect или drop-setting.";
     }
     if (typeof summary.reduce_all !== "boolean" || typeof summary.stopped_early !== "boolean") {
       return "Поля reduce_all и stopped_early должны быть логическими.";
@@ -283,13 +310,15 @@
         return "Поле " + countFields[i] + " должно быть неотрицательным целым.";
       }
     }
-    if (summary.tested > summary.requested) {
-      return "Поле tested не может превышать requested.";
+    if (!summary.tested || summary.tested > summary.requested ||
+        !isUint32(summary.start + summary.requested - 1)) {
+      return "Серия должна включать хотя бы одну проверку и укладываться в диапазон uint32.";
     }
     if (summary.passed + summary.failed + summary.incomplete !== summary.tested) {
       return "Сумма passed + failed + incomplete должна совпадать с tested.";
     }
-    if (summary.stopped_early !== (summary.tested < summary.requested)) {
+    if (summary.stopped_early !== (summary.tested < summary.requested) ||
+        (summary.stopped_early && !summary.incomplete)) {
       return "Поле stopped_early не соответствует соотношению tested и requested.";
     }
     if (summary.policy_violations > summary.failed) {
@@ -308,24 +337,45 @@
     if (summary.verdict !== expectedVerdict) {
       return "Поле verdict (" + summary.verdict + ") противоречит счётчикам failed/incomplete.";
     }
-    var famErr = validateCountMap(summary.families, "families");
+    var famErr = validateCountMap(summary.families, "families", summary.tested);
     if (famErr) return famErr;
-    var codeErr = validateCountMap(summary.finding_counts, "finding_counts");
+    if (Object.values(summary.families).reduce(function (n, count) { return n + count; }, 0) !== summary.tested) {
+      return "Сумма счётчиков семейств должна совпадать с tested.";
+    }
+    var codeErr = validateCountMap(summary.finding_counts, "finding_counts", summary.tested);
     if (codeErr) return codeErr;
+    // A failed replay can retain FORBIDDEN_SOURCE but counts as incomplete.
+    var forbidden = summary.finding_counts.FORBIDDEN_SOURCE || 0;
+    if (forbidden < summary.policy_violations || forbidden > summary.policy_violations + summary.incomplete ||
+        summary.distinct_signatures > forbidden ||
+        (summary.verdict === "pass" && Object.keys(summary.finding_counts).some(function (code) {
+          return code !== "POLICY_DRIFT" && summary.finding_counts[code] > 0;
+        }))) {
+      return "Счётчики FORBIDDEN_SOURCE, нарушений и неполных проверок не согласованы.";
+    }
 
     if (!Array.isArray(summary.examples)) {
       return "Поле examples должно быть массивом.";
     }
-    if (summary.examples.length > summary.verified_replays) {
-      return "Число записей в examples не может превышать verified_replays.";
+    if (summary.examples.length > summary.verified_replays || summary.examples.length > summary.distinct_signatures ||
+        (summary.reduce_all ? summary.policy_violations : summary.examples.length) !== summary.verified_replays ||
+        (summary.verified_replays > 0) !== (summary.smallest != null)) {
+      return "Поля examples и smallest не согласованы с подтверждёнными повторами.";
     }
     for (var e = 0; e < summary.examples.length; e++) {
-      var exErr = validateFuzzExample(summary.examples[e], "examples[" + e + "]");
+      var exErr = validateFuzzExample(summary.examples[e], "examples[" + e + "]", summary);
       if (exErr) return exErr;
+      if (e && summary.examples[e - 1].index >= summary.examples[e].index) {
+        return "Индексы examples должны идти по возрастанию без повторов.";
+      }
     }
     if (summary.smallest !== null && summary.smallest !== undefined) {
-      var smErr = validateFuzzExample(summary.smallest, "smallest");
+      var smErr = validateFuzzExample(summary.smallest, "smallest", summary);
       if (smErr) return smErr;
+      if (summary.examples.some(function (ex) { return ex.notes < summary.smallest.notes; }) ||
+          (!summary.reduce_all && !summary.examples.some(function (ex) {
+            return ex.index === summary.smallest.index && ex.notes === summary.smallest.notes;
+          }))) return "Поле smallest противоречит примерам сокращения.";
     }
     if (summary.artifacts !== undefined && summary.artifacts !== null && !hasText(summary.artifacts)) {
       return "Поле artifacts должно быть непустой строкой.";
@@ -345,6 +395,7 @@
         case: r.case,
         baseline: r.baseline,
         candidate: r.candidate,
+        analysis: r.analysis,
         verdict: report.verdict === "incomplete" ? "incomplete" : r.verdict,
         findings: extra.length ? r.findings.concat(extra) : r.findings,
         reduction: report.reduction
@@ -353,11 +404,37 @@
     return report;
   }
 
+  // Check the evidence behind the existing findings before exporting.
+  // IDs may change on reselection. The violating sides and pools may not.
+  function exportSignature(report) {
+    var m = deriveDisplayMetrics(report);
+    var signature = [];
+    for (var key of ["baseline", "candidate"]) {
+      var side = report[key];
+      var plan = m[key + "Plan"];
+      if (side.source !== "sdk" || (!plan && side.reason !== "insufficient_funds") ||
+          !canShowPass(side, plan, m.shortfallZat)) return null;
+      var findings = m.findingsBySide[key].filter(function (f) { return f.code !== "POLICY_DRIFT"; });
+      if (findings.length > 1 || (findings.length && findings[0].code !== "FORBIDDEN_SOURCE")) return null;
+      var excluded = plan ? plan.selectedNotes.filter(function (n) { return !m.allowedSet[n.pool]; }) : [];
+      var f = findings[0];
+      if (excluded.length) {
+        if (!f || f.note_ids.length !== excluded.length ||
+            !excluded.every(function (n) { return f.note_ids.includes(n.id) && f.pool === n.pool; }) ||
+            f.amount_zat !== Number(plan.forbiddenSumZat)) return null;
+      } else if (f) return null;
+      signature.push([side.profile, side.status, f ? f.pool : null]);
+    }
+    return JSON.stringify(signature);
+  }
+
   function canExportReduction(report) {
     if (!report || !isPlainObject(report.reduction)) {
       return { allowed: false, reason: "В отчёте нет сокращённого случая (reduction: null)." };
     }
     var r = report.reduction;
+    var err = validateReportShape(report);
+    if (err) return { allowed: false, reason: err };
     if (hasFindingCode(report.findings, "REPLAY_MISMATCH")) {
       return { allowed: false, reason: "Экспорт отключён: повтор не подтвердил нарушение (REPLAY_MISMATCH)." };
     }
@@ -367,8 +444,9 @@
     if (report.verdict !== "fail" || r.verdict !== "fail") {
       return { allowed: false, reason: "Экспорт отключён: нарушение не подтверждено вердиктом fail." };
     }
-    if (!hasFindingCode(r.findings, "FORBIDDEN_SOURCE")) {
-      return { allowed: false, reason: "Экспорт отключён: в сокращённом отчёте нет FORBIDDEN_SOURCE." };
+    var original = exportSignature(report);
+    if (!original || !hasFindingCode(r.findings, "FORBIDDEN_SOURCE") || original !== exportSignature(r)) {
+      return { allowed: false, reason: "Экспорт отключён. Планы и замечания должны подтверждать одно и то же нарушение." };
     }
     return {
       allowed: true,
@@ -676,9 +754,12 @@
       footerStatus: document.getElementById("footer-status")
     };
 
+    var pendingReader = null;
+
     function showError(msg) {
-      els.errorMessage.textContent = msg;
+      els.errorMessage.textContent = msg + " На экране остались прежние данные.";
       els.errorBanner.hidden = false;
+      els.exportSmallBtn.disabled = true;
     }
 
     function hideError() {
@@ -1237,7 +1318,7 @@
 
       els.reductionStatus.textContent = expInfo.reason;
       els.reductionStatus.classList.toggle("is-warn", hasReduction && !expInfo.allowed);
-      els.exportSmallBtn.disabled = !expInfo.allowed;
+      els.exportSmallBtn.disabled = !expInfo.allowed || !els.errorBanner.hidden || !!pendingReader;
       els.exportSmallBtn.title = expInfo.allowed
         ? "Скачать подтверждённый reduction.case как small.json"
         : expInfo.reason;
@@ -1455,6 +1536,7 @@
       els.unitSwitch.hidden = isFuzz;
 
       if (isFuzz) {
+        els.exportSmallBtn.disabled = true;
         renderFuzzSummary(state.fuzzSummary);
         return;
       }
@@ -1538,6 +1620,7 @@
     });
 
     els.exportSmallBtn.addEventListener("click", function () {
+      if (state.docKind !== "report" || els.exportSmallBtn.disabled) return;
       var payload = serializeSmallCase(state.report);
       if (!payload) return;
       var blob = new Blob([payload], { type: "application/json;charset=utf-8" });
@@ -1559,17 +1642,24 @@
     els.fileInput.addEventListener("change", function (event) {
       var file = event.target.files && event.target.files[0];
       if (!file) return;
+      if (pendingReader) pendingReader.abort();
+      els.exportSmallBtn.disabled = true;
       var reader = new FileReader();
+      pendingReader = reader;
       reader.onload = function () {
+        pendingReader = null;
         loadJsonText(String(reader.result || ""), file.name);
       };
       reader.onerror = function () {
+        pendingReader = null;
         showError("Не удалось прочитать файл «" + file.name + "» с диска.");
       };
       reader.readAsText(file, "utf-8");
     });
 
     els.resetBtn.addEventListener("click", function () {
+      if (pendingReader) pendingReader.abort();
+      pendingReader = null;
       hideError();
       state.docKind = "report";
       state.report = defaultReport;
@@ -1579,7 +1669,10 @@
       render();
     });
 
-    els.errorClose.addEventListener("click", hideError);
+    els.errorClose.addEventListener("click", function () {
+      hideError();
+      render();
+    });
 
     render();
   }

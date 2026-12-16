@@ -206,6 +206,7 @@ test("B3: switching original/reduced updates both columns and exports exact smal
 
   assert.equal(origView.case.notes.length, 10);
   assert.equal(redView.case.notes.length, 2);
+  assert.deepEqual(redView.analysis, fuzz55.reduction.analysis);
   assert.equal(origM.allowedTotalZat, 72359013n);
   assert.equal(redM.allowedTotalZat, 23193694n);
   assert.equal(origM.totalBalanceZat, 241623448n);
@@ -271,6 +272,39 @@ test("B3: export is disabled without confirmed reduction and invalid reductions 
   assert.match(app.validateReportShape(badGrow), /reduction/);
 });
 
+test("B3: unrelated inputs and contradictory plans cannot be exported", () => {
+  const full = require("../../cases/fuzz-42-55/report.json");
+  for (const mutate of [
+    r => { r.reduction.case.payment.zat++; },
+    r => { r.reduction.case.allowed.push("ironwood"); },
+    r => { r.reduction.case.id = "unrelated"; },
+    r => { r.reduction.case.notes.reverse(); },
+    r => { r.reduction.case.notes[0].zat++; },
+    r => { r.reduction.case.notes[0].other = 1; },
+    r => { r.reduction.attempts = 129; }
+  ]) {
+    const bad = structuredClone(full);
+    mutate(bad);
+    assert.match(app.validateReportShape(bad), /reduction/, String(mutate));
+    assert.equal(app.serializeSmallCase(bad), null);
+  }
+  for (const mutate of [
+    r => { r.findings = []; },
+    r => { r.baseline.fee_zat++; },
+    r => { r.reduction.candidate.profile = "respect"; },
+    r => { r.reduction.candidate.fee_zat++; },
+    r => { r.reduction.findings[0].pool = "sapling"; },
+    r => { r.reduction.findings[0].amount_zat++; },
+    r => { r.reduction.findings.push({code: "REPLAY_MISMATCH", side: "candidate", note_ids: [], message: "Mismatch"}); },
+    r => { r.reduction.baseline = {...require("../../cases/recorded/report.json").baseline}; }
+  ]) {
+    const bad = structuredClone(full);
+    mutate(bad);
+    assert.equal(app.canExportReduction(bad).allowed, false, String(mutate));
+    assert.equal(app.serializeSmallCase(bad), null);
+  }
+});
+
 test("B6: fuzz summary.json validates fail, pass, incomplete and rejects contradictory summaries", () => {
   const failSummary = {
     v: 1,
@@ -288,10 +322,11 @@ test("B6: fuzz summary.json validates fail, pass, incomplete and rejects contrad
     incomplete: 0,
     policy_violations: 43,
     new_regressions: 43,
-    families: { "ironwood-gap": 13, mixed: 12 },
+    families: { "ironwood-gap": 13, "sapling-gap": 13, "both-funded": 13, overdrawn: 13,
+      funded: 12, "fee-edge": 12, "one-zat": 12, mixed: 12 },
     finding_counts: { FORBIDDEN_SOURCE: 43, POLICY_DRIFT: 100 },
-    distinct_signatures: 4,
-    verified_replays: 4,
+    distinct_signatures: 1,
+    verified_replays: 1,
     examples: [
       { id: "fuzz-42-55", index: 55, family: "mixed", original_notes: 10, notes: 2, attempts: 12 }
     ],
@@ -331,11 +366,24 @@ test("B6: fuzz summary.json validates fail, pass, incomplete and rejects contrad
     policy_violations: 5,
     new_regressions: 5,
     verified_replays: 1,
-    finding_counts: { FORBIDDEN_SOURCE: 5, REPLAY_MISMATCH: 1 },
+    distinct_signatures: 2,
+    examples: [{id: "fuzz-42-5", index: 5, family: "fee-edge", original_notes: 1, notes: 1, attempts: 0}],
+    families: { "ironwood-gap": 2, "sapling-gap": 2, "both-funded": 2, overdrawn: 2,
+      funded: 1, "fee-edge": 1, "one-zat": 1, mixed: 1 },
+    finding_counts: { FORBIDDEN_SOURCE: 6, REPLAY_MISMATCH: 1 },
     stopped_early: true,
     verdict: "incomplete"
   };
+  incompleteSummary.smallest = incompleteSummary.examples[0];
   assert.equal(app.validateFuzzSummaryShape(incompleteSummary), null);
+  // With --reduce-all the smallest replay need not be a group representative.
+  assert.equal(app.validateFuzzSummaryShape({...failSummary, reduce_all: true,
+    verified_replays: 43, smallest: incompleteSummary.smallest}), null);
+  assert.ok(app.validateFuzzSummaryShape({...passSummary, finding_counts: {FORBIDDEN_SOURCE: 1}}));
+  assert.ok(app.validateFuzzSummaryShape({...passSummary, finding_counts: {REPLAY_MISMATCH: 1}}));
+  assert.equal(app.validateFuzzSummaryShape({...passSummary, finding_counts: {POLICY_DRIFT: 4}}), null);
+  assert.ok(app.validateFuzzSummaryShape({...passSummary, smallest: failSummary.smallest}));
+  assert.ok(app.validateFuzzSummaryShape({...passSummary, tested: 0, passed: 0, families: {}, stopped_early: true}));
 
   // Contradictory summaries must fail validation
   for (const mutate of [
@@ -344,6 +392,16 @@ test("B6: fuzz summary.json validates fail, pass, incomplete and rejects contrad
     s => { s.passed += 1; },
     s => { s.stopped_early = true; },
     s => { s.examples[0].notes = 11; },
+    s => { s.examples[0].index = 100; },
+    s => { s.examples[0].id = "fuzz-43-55"; },
+    s => { s.smallest.notes = 1; },
+    s => { s.smallest = null; },
+    s => { s.finding_counts.POLICY_DRIFT++; },
+    s => { s.families.mixed--; },
+    s => { s.start = 0xffffffff; },
+    s => { s.distinct_signatures = 0; },
+    s => { s.candidate = "unknown"; },
+    s => { s.reduce_all = true; },
     s => { s.verified_replays = 0; },
     s => { s.generator = "other"; }
   ]) {
