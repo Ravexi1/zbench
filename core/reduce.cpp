@@ -11,8 +11,13 @@ Json violation_signature(const Json& report) {
             violations.push_back({finding.at("side"), finding.at("pool")});
     }
     if (violations.empty()) return nullptr;
+    // Dropping the sole permitted note can turn a dust/fee refusal into
+    // an ordinary lack of funds without changing either SDK status.
+    const auto& analysis = report.at("analysis");
     return Json::array({report.at("baseline").at("status"),
-                        report.at("candidate").at("status"), violations});
+                        report.at("candidate").at("status"), violations,
+                        analysis.at("baseline").value("refusal_check", ""),
+                        analysis.at("candidate").value("refusal_check", "")});
 }
 
 void reduce(Run& original, const Profiles& profiles, const Planner& planner) {

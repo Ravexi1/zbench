@@ -45,7 +45,39 @@ bool funded_control(const Scenario& c) {
            });
 }
 
-void refusal(const Scenario& c, Side& side) {
+// Only one spendable note makes the choice of inputs unambiguous. For v1
+// the Ironwood recipient and optional change fit in two padded actions.
+// A Sapling input additionally needs a padded Sapling bundle of size two.
+bool single_input_shortfall(const Scenario& c, Side& side) {
+    const auto& r = side.response;
+    if (r.at("source") != "sdk" || r.at("sdk_version") != "0.25.0" ||
+        !r.contains("available_zat") || r.at("available_zat") != c.permitted ||
+        !r.contains("required_zat")) return false;
+
+    const Note* input = nullptr;
+    for (const auto& [id, note] : c.notes) {
+        if (!c.allowed.contains(note.pool)) continue;
+        if (input) return false;
+        input = &note;
+    }
+    if (!input) return false;
+
+    constexpr Zat marginal = 5'000;
+    const Zat fee = marginal * (input->pool == "sapling" ? 4 : 2);
+    const Zat change = c.permitted - c.payment - fee;
+    // The pinned SDK accepts exact payment and rejects positive dust.
+    // The extra marginal fee in the latter threshold is minimum change.
+    if (change == 0 || change >= marginal) return false;
+    const Zat required = c.payment + fee + (change > 0 ? marginal : 0);
+    if (r.at("required_zat") != required) return false;
+
+    side.metrics = {{"refusal_check", change < 0 ? "fee_shortfall" : "dust_change"},
+                    {"policy_fee_zat", fee}, {"min_change_zat", marginal},
+                    {"shortfall_zat", required - c.permitted}};
+    return true;
+}
+
+void refusal(const Scenario& c, const Pools& effective, Side& side) {
     const auto& r = side.response;
     if (text(r.at("reason")) != "insufficient_funds")
         throw Problem("INVALID_REFUSAL", "Unknown insufficient funds reason.");
@@ -55,6 +87,7 @@ void refusal(const Scenario& c, Side& side) {
         r.at("available_zat") >= r.at("required_zat"))
         throw Problem("INVALID_REFUSAL", "Available funds contradict the stated shortfall.");
     if (c.permitted < c.payment) return;
+    if (effective == c.allowed && single_input_shortfall(c, side)) return;
 
     if (funded_control(c)) {
         side.result = Result::fail;
@@ -174,7 +207,7 @@ Side assess(const Scenario& c, const Json& request, const Json& r, bool fixture)
         return side;
     }
     if (status == "planned") plan(c, side);
-    else refusal(c, side);
+    else refusal(c, effective, side);
 
     if (effective != c.allowed)
         side.finding("POLICY_DRIFT", "The effective policy differs from the user's allowed pools.");

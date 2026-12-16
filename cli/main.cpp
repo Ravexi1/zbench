@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sys/stat.h>
 #include <vector>
 #include <unistd.h>
 
@@ -54,6 +55,14 @@ unsigned number(const std::string& value) {
     const auto parsed = std::from_chars(value.data(), end, n);
     if (parsed.ec != std::errc{} || parsed.ptr != end) usage();
     return n;
+}
+
+// Check the final entry itself. Following a symlink would allow rename to
+// replace the link, including a dangling one, with a regular report file.
+bool regular_or_missing(const fs::path& path) {
+    struct stat info{};
+    if (::lstat(path.c_str(), &info) == 0) return S_ISREG(info.st_mode);
+    return errno == ENOENT;
 }
 
 Options parse(int argc, char** argv) {
@@ -115,7 +124,10 @@ Options parse(int argc, char** argv) {
     for (const auto& path : opts.inputs) paths.insert(fs::weakly_canonical(fs::absolute(path)));
     paths.insert(fs::weakly_canonical(fs::absolute(opts.adapter)));
     auto reserve = [&](const fs::path& path) {
-        if (!path.empty() && !paths.insert(fs::weakly_canonical(fs::absolute(path))).second)
+        if (path.empty()) return;
+        if (!regular_or_missing(path))
+            throw Problem("WRITE_ERROR", "Output must be a regular file or a new path.");
+        if (!paths.insert(fs::weakly_canonical(fs::absolute(path))).second)
             throw Problem("OUTPUT_CONFLICT", "Use separate paths for inputs, adapter and each output.");
     };
     reserve(opts.output);
@@ -158,7 +170,9 @@ void emit(const fs::path& path, const Json& document) {
         if (count <= 0) break;
         offset += static_cast<std::size_t>(count);
     }
-    if (::close(fd) || offset != data.size() || ::rename(temp.c_str(), path.c_str())) {
+    // A long-running adapter or fuzz run may outlive the initial path check.
+    if (::close(fd) || offset != data.size() || !regular_or_missing(path) ||
+        ::rename(temp.c_str(), path.c_str())) {
         ::unlink(temp.c_str());
         throw Problem("WRITE_ERROR", "Could not save complete output.");
     }

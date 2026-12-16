@@ -43,10 +43,51 @@ class Sdk(Cli):
 
         exhaustive, folder, all_rows = batch(1, 4, "--reduce-all")
         self.assertEqual(exhaustive["verified_replays"], len(all_rows))
+        self.assertEqual(exhaustive["distinct_signatures"], 3)
+        self.assertEqual([e["index"] for e in exhaustive["examples"]], [0, 1, 5])
+        self.assertEqual(exhaustive["examples"], first["examples"])
         self.assertEqual(len(list(folder.glob("*/small.json"))), len(all_rows))
         fixed, _, issues = batch(0, 4, "--candidate", "respect")
         self.assertEqual(issues, [])
         self.assertEqual((fixed["passed"], fixed["policy_violations"]), (10, 0))
+
+    def test_single_input_fee_and_dust_boundaries(self):
+        c = load(CASES / "pool-001.json")
+        for pool, fee in (("ironwood", 10000), ("sapling", 20000)):
+            c["allowed"] = [pool]
+            for change in (-1, 0, 1, 4999, 5000):
+                with self.subTest(pool=pool, change=change):
+                    value = c["payment"]["zat"] + fee + change
+                    c["notes"] = [dict(id=1, pool=pool, zat=value)]
+                    report = self.check(0, self.write("case", c), "--candidate", "respect")
+                    for side in ("baseline", "candidate"):
+                        response, metrics = report[side], report["analysis"][side]
+                        if change in (0, 5000):
+                            self.assertEqual(response["status"], "planned")
+                            self.assertEqual(response["fee_zat"], fee)
+                            self.assertEqual(metrics["fee_check"], "unverified")
+                        else:
+                            self.assertEqual(response["status"], "insufficient")
+                            self.assertEqual(metrics["policy_fee_zat"], fee)
+                            self.assertEqual(metrics["refusal_check"],
+                                             "fee_shortfall" if change < 0 else "dust_change")
+                            self.assertEqual(metrics["shortfall_zat"],
+                                             -change if change < 0 else 5000 - change)
+
+    def test_dust_refusal_survives_reduction_and_replay(self):
+        args = ("fuzz", "--seed", "15", "--start", "207", "--cases", "1", "--adapter", ADAPTER)
+        fixed = self.invoke(0, *args, "--candidate", "respect")
+        self.assertEqual((fixed["passed"], fixed["incomplete"]), (1, 0))
+        failed = self.invoke(1, *args, "--candidate", "drop-setting")
+        self.assertEqual((failed["new_regressions"], failed["verified_replays"]), (1, 1))
+        folder = self.dir / failed["artifacts"] / "fuzz-15-207"
+        full = load(folder / "report.json")
+        for report in (full, full["reduction"], load(folder / "replay.json")):
+            m = report["analysis"]["baseline"]
+            self.assertEqual((m["refusal_check"], m["policy_fee_zat"], m["shortfall_zat"]),
+                             ("dust_change", 20000, 1970))
+            self.assertEqual(self.assert_finding(report, "FORBIDDEN_SOURCE")["note_ids"], [2])
+        self.check(0, folder / "small.json", "--candidate", "respect")
 
     def test_fuzz_saved_two_plan_regression(self):
         self.invoke(1, "fuzz", "--cases", "1", "--start", "55", "--seed", "42",

@@ -55,9 +55,12 @@ void budget_test() {
 
 void failure_test() {
     Run run = check(example(), {}, response);
+    expect(run.report.at("analysis").at("new_regression") == true, "missing initial regression");
     reduce(run, {}, [](const Json&) -> Json { throw Problem("ADAPTER_EXIT", "Simulated exit"); });
     const auto& reduced = run.report.at("reduction");
     expect(exit_code(run.report) == 2, "adapter error credited as a violation");
+    expect(run.report.at("findings").back().at("code") == "REDUCTION_ERROR", "missing reduction error");
+    expect(run.report.at("analysis").at("new_regression") == false, "stale regression after error");
     expect(reduced.at("case") == run.report.at("case"), "accepted unverified deletion");
     expect(reduced.at("stop") == "adapter_error", "missing adapter stop");
 }
