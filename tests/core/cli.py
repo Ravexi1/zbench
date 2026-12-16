@@ -153,6 +153,43 @@ class Inspect(Cli):
 
 
 class Transport(Cli):
+    def test_fuzz_range_and_command_boundaries(self):
+        for args in [
+            ["--cases", "0"], ["--cases", "1000001"], ["--threads", "0"], ["--threads", "33"],
+            ["--seed", "-1"], ["--seed", "4294967296"], ["--seed", "1", "--seed", "1"],
+            ["--start", "4294967295", "--cases", "2"], ["--cases", "3.5"],
+            ["--jobs", "3"], ["--reduce"], ["unexpected.json"]
+        ]:
+            with self.subTest(args=args):
+                self.invoke(2, "fuzz", *args, report=False)
+        self.assertFalse((self.dir / "out").exists())
+        self.invoke(2, "check", CASES / "noisy.json", "--threads", "4", report=False)
+
+    def test_fuzz_missing_adapter_stops_after_probe(self):
+        result = self.invoke(2, "fuzz", "--cases", "10000", "--seed", "0",
+                             "--adapter", "missing", "--artifacts", "runs")
+        self.assertEqual((result["tested"], result["incomplete"], result["failed"]), (1, 1, 0))
+        self.assertTrue(result["stopped_early"])
+        self.assertIsNone(result["smallest"])
+        folder = self.dir / result["artifacts"]
+        self.assertEqual(load(folder / "summary.json"), result)
+        issue = load(folder / "issues.jsonl")
+        self.assertEqual(issue["index"], 0)
+        self.assert_finding(issue["report"], "ADAPTER_START")
+        self.assertFalse(list(folder.glob("*/small.json")))
+
+    def test_fuzz_broken_protocol_stops_after_probe(self):
+        path = self.dir / "broken"
+        for command, code in [("printf '{'", "INVALID_FRAME"), ("echo '{'", "INVALID_DATA"),
+                              ("echo '{}'", "INVALID_RESPONSE")]:
+            with self.subTest(command=command):
+                path.write_text("#!/bin/sh\ncat >/dev/null\n" + command + "\n")
+                path.chmod(0o700)
+                result = self.invoke(2, "fuzz", "--cases", "3", "--adapter", path)
+                self.assertEqual(result["tested"], 1)
+                self.assertTrue(result["stopped_early"])
+                self.assertEqual(result["finding_counts"], {code: 1})
+
     def test_t7_adapter_failures(self):
         path = self.dir / "adapter file"
         for command, code in [

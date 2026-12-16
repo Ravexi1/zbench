@@ -1,4 +1,5 @@
-"""T1–T5 with the actual Rust executable. No synthetic adapter responses."""
+"""End-to-end comparisons with the actual Rust executable."""
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -11,6 +12,56 @@ ADAPTER = Path(sys.argv.pop(1)).resolve()
 class Sdk(Cli):
     def check(self, expected, case, *args):
         return self.invoke(expected, "check", case, "--adapter", ADAPTER, *args)
+
+    def test_fuzz_repeats_across_worker_counts_and_rechecks_the_fix(self):
+        def batch(code, threads, *args):
+            result = self.invoke(code, "fuzz", "--adapter", ADAPTER, "--cases", "10",
+                                 "--seed", "42", "--threads", str(threads), *args)
+            directory = self.dir / result.pop("artifacts")
+            self.assertEqual(result.pop("threads"), threads)
+            rows = (directory / "issues.jsonl").read_text().splitlines()
+            return result, directory, [json.loads(line) for line in rows]
+
+        first, directory, rows = batch(1, 1)
+        again, other, parallel = batch(1, 4)
+        self.assertNotEqual(directory, other)
+        self.assertEqual(first, again)
+        self.assertEqual(rows, parallel)
+        self.assertEqual([r["index"] for r in rows], [0, 1, 5, 8, 9])
+        self.assertEqual(first["policy_violations"], len(rows))
+        self.assertEqual(first["verified_replays"], 3)
+        self.assertEqual(first["smallest"]["notes"], 1)
+        self.assertEqual(first["incomplete"], 0)
+        for sample in first["examples"]:
+            folder = directory / sample["id"]
+            full, small = load(folder / "report.json"), load(folder / "small.json")
+            self.assertEqual(small, full["reduction"]["case"])
+            self.assertEqual(load(folder / "case.json"), full["case"])
+            self.assertEqual(load(folder / "replay.json")["case"], small)
+            self.assertEqual(load(folder / "replay.json")["mode"], "recorded")
+            self.assert_finding(full["reduction"], "FORBIDDEN_SOURCE")
+
+        exhaustive, folder, all_rows = batch(1, 4, "--reduce-all")
+        self.assertEqual(exhaustive["verified_replays"], len(all_rows))
+        self.assertEqual(len(list(folder.glob("*/small.json"))), len(all_rows))
+        fixed, _, issues = batch(0, 4, "--candidate", "respect")
+        self.assertEqual(issues, [])
+        self.assertEqual((fixed["passed"], fixed["policy_violations"]), (10, 0))
+
+    def test_fuzz_saved_two_plan_regression(self):
+        self.invoke(1, "fuzz", "--cases", "1", "--start", "55", "--seed", "42",
+                    "--adapter", ADAPTER, "--out", "summary.json", report=False)
+        result = load(self.dir / "summary.json")
+        self.assertEqual(result["new_regressions"], 1)
+        directory = self.dir / result["artifacts"] / "fuzz-42-55"
+        sample = CASES / "fuzz-42-55"
+        for name in ["report.json", "small.json", "replay.json"]:
+            self.assertEqual(load(directory / name), load(sample / name))
+        rerun = self.check(1, sample / "small.json")
+        self.assertEqual(rerun["baseline"]["status"], "planned")
+        self.assertEqual(rerun["candidate"]["status"], "planned")
+        self.assertEqual(self.assert_finding(rerun, "FORBIDDEN_SOURCE")["note_ids"], [4])
+        self.check(0, sample / "small.json", "--candidate", "respect")
 
     def test_t1_t2_live_and_capture(self):
         case = CASES / "pool-001.json"

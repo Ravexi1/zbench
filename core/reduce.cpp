@@ -1,10 +1,9 @@
 #include "zbench.hpp"
 
 namespace zbench {
-namespace {
 // Keep the outcome pair plus every violating side and pool. IDs and amounts
 // may change as the planner reselects inputs after a deletion.
-Json signature(const Json& report) {
+Json violation_signature(const Json& report) {
     if (report.at("verdict") != "fail") return nullptr;
     Json violations = Json::array();
     for (const auto& finding : report.at("findings")) {
@@ -15,12 +14,11 @@ Json signature(const Json& report) {
     return Json::array({report.at("baseline").at("status"),
                         report.at("candidate").at("status"), violations});
 }
-} // namespace
 
 void reduce(Run& original, const Profiles& profiles, const Planner& planner) {
     constexpr int budget = 128;
     auto& report = original.report;
-    const auto target = signature(report);
+    const auto target = violation_signature(report);
     if (target.is_null()) return;
     Json best = report;
     int attempts = 0;
@@ -43,13 +41,14 @@ void reduce(Run& original, const Profiles& profiles, const Planner& planner) {
                     if (status != "error" && status != "unsupported") continue;
                     stop = "adapter_error";
                     report["verdict"] = "incomplete";
+                    report["analysis"]["new_regression"] = false;
                     report["findings"].push_back({
                         {"code", "REDUCTION_ERROR"}, {"side", side}, {"note_ids", Json::array()},
                         {"message", "Reduction interrupted. Last proven case retained."}});
                 }
                 if (!stop.empty()) break;
             }
-            if (signature(trial.report) == target) {
+            if (violation_signature(trial.report) == target) {
                 best = std::move(trial.report);
                 changed = true;
             }

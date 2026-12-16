@@ -1,9 +1,7 @@
 #include "zbench.hpp"
+#include "parallel.hpp"
 
 #include <algorithm>
-#include <atomic>
-#include <exception>
-#include <thread>
 #include <vector>
 
 namespace zbench {
@@ -19,7 +17,6 @@ struct Measurement {
     Json report;
     Duration adapter{};
     Duration core{};
-    std::exception_ptr error;
 };
 
 struct Batch {
@@ -31,43 +28,27 @@ Batch measure(std::span<const Scenario> cases, const Profiles& profiles,
               const Planner& planner, unsigned jobs, unsigned repeat) {
     Batch batch;
     batch.rows.resize(cases.size() * repeat);
-    std::atomic_size_t next{0};
     const auto start = Clock::now();
-    {
-        std::vector<std::jthread> workers;
-        for (unsigned j = 0; j < jobs; ++j) {
-            workers.emplace_back([&] {
-                for (;;) {
-                    const auto i = next.fetch_add(1, std::memory_order_relaxed);
-                    if (i >= batch.rows.size()) break;
-                    // Each slot has one writer. Joining all workers publishes the ordered results.
-                    auto& row = batch.rows[i];
-                    try {
-                        const auto begin = Clock::now();
-                        auto timed = [&](const Json& request) {
-                            const auto sent = Clock::now();
-                            try {
-                                auto r = planner(request);
-                                row.adapter += Clock::now() - sent;
-                                return r;
-                            } catch (...) {
-                                row.adapter += Clock::now() - sent;
-                                throw;
-                            }
-                        };
-                        row.report = check(cases[i % cases.size()], profiles, timed).report;
-                        row.core = Clock::now() - begin - row.adapter;
-                    } catch (...) {
-                        row.error = std::current_exception();
-                    }
-                }
-            });
-        }
-    }
+    detail::parallel_for(batch.rows.size(), jobs, [&](std::size_t i) {
+        auto& row = batch.rows[i];
+        const auto begin = Clock::now();
+        auto timed = [&](const Json& request) {
+            const auto sent = Clock::now();
+            try {
+                auto r = planner(request);
+                row.adapter += Clock::now() - sent;
+                return r;
+            } catch (...) {
+                row.adapter += Clock::now() - sent;
+                throw;
+            }
+        };
+        row.report = check(cases[i % cases.size()], profiles, timed).report;
+        row.core = Clock::now() - begin - row.adapter;
+    });
     const auto elapsed = Clock::now() - start;
     Duration adapter{}, core{};
     for (const auto& row : batch.rows) {
-        if (row.error) std::rethrow_exception(row.error);
         adapter += row.adapter;
         core += row.core;
     }
