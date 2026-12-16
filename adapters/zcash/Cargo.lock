@@ -2164,6 +2164,7 @@ name = "zbench-zcash-adapter"
 version = "0.1.0"
 dependencies = [
  "orchard",
+ "sapling-crypto",
  "serde",
  "serde_json",
  "zcash_client_backend",
