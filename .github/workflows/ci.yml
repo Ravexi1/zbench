@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ADAPTER: adapters/zcash/target/release/zbench-zcash-adapter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            adapters/zcash/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('adapters/zcash/Cargo.lock', 'adapters/zcash/rust-toolchain.toml') }}
+
+      - name: Check the adapter's format and lints
+        working-directory: adapters/zcash
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --release --all-targets -- -D warnings
+
+      - name: Build and test the adapter
+        working-directory: adapters/zcash
+        run: |
+          cargo build --locked --release
+          cargo test --locked --release
+
+      - name: Build the core
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DZBENCH_TEST_ADAPTER="$PWD/$ADAPTER"
+          cmake --build build --parallel
+
+      - name: Test the core without the SDK
+        run: ctest --test-dir build --output-on-failure --exclude-regex '^sdk$'
+
+      # CMake leaves this suite out when it has no adapter, so an empty selection must fail.
+      - name: Test the core on the real SDK
+        run: ctest --test-dir build --output-on-failure --tests-regex '^sdk$' --no-tests=error
+
+      - name: Test the report viewer
+        run: node --test tests/report/report.test.cjs tests/core/viewer.test.cjs
+
+      - name: Run the demo
+        run: bash tests/sdk/demo.sh build/zbench "$ADAPTER"
