@@ -33,6 +33,29 @@ test("a covered payment needs consistent core evidence for a fee or dust refusal
   assert.equal(app.validateReportShape(doc), null);
 });
 
+test("the reduced view and export preserve the reason for a refusal", () => {
+  const doc = structuredClone(report);
+  doc.case.notes = [{id: 1, pool: "ironwood", zat: 100013030}, {id: 3, pool: "sapling", zat: 110000000}];
+  Object.assign(doc.baseline, {available_zat: 100013030, required_zat: 100015000});
+  doc.analysis.baseline = {verdict: "pass", refusal_check: "dust_change",
+    policy_fee_zat: 10000, min_change_zat: 5000, shortfall_zat: 1970};
+  Object.assign(doc.analysis, {allowed_zat: 100013030, balance_zat: 210013030});
+  doc.candidate.selected_ids = [3];
+  doc.findings[0].amount_zat = doc.analysis.candidate.forbidden_zat = 110000000;
+  doc.analysis.candidate.net_zat = {ironwood: -109980000, sapling: 110000000};
+  const {analysis, baseline, candidate, findings, verdict} = doc;
+  doc.reduction = structuredClone({analysis, baseline, candidate, findings, verdict,
+    case: doc.case, stop: "fixed_point", attempts: 2});
+  const reduced = app.selectReportView(doc, "reduced");
+  assert.equal(app.deriveDisplayMetrics(reduced).refusals.baseline.shortfall_zat, 1970);
+  assert.deepEqual(JSON.parse(app.serializeSmallCase(doc)), doc.case);
+  delete doc.reduction.analysis.baseline.refusal_check;
+  assert.equal(app.serializeSmallCase(doc), null);
+  doc.reduction.case.notes.shift();
+  doc.reduction.baseline.available_zat = 0;
+  assert.equal(app.serializeSmallCase(doc), null);
+});
+
 test("fuzz report and replay show two valid plans with one forbidden source", () => {
   const original = require("../../cases/fuzz-42-55/report.json");
   const replay = require("../../cases/fuzz-42-55/replay.json");

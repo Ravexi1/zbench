@@ -6,6 +6,7 @@
   var VALID_MODES = new Set(["live", "recorded", "fixture"]);
   var VALID_VERDICTS = new Set(["pass", "fail", "incomplete"]);
   var VALID_STATUSES = new Set(["planned", "insufficient", "unsupported", "error"]);
+  var VALID_STOPS = new Set(["fixed_point", "attempt_limit", "adapter_error"]);
   var POOLS = new Set(["ironwood", "sapling"]);
 
   function toBigIntZat(value) {
@@ -50,6 +51,18 @@
 
   function isZat(v) {
     return Number.isSafeInteger(v) && v >= 0 && v <= MAX_ZAT;
+  }
+
+  function isUint32(v) {
+    return Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
+  }
+
+  function isNonNegInt(v) {
+    return Number.isSafeInteger(v) && v >= 0;
+  }
+
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
   }
 
   function isNoteId(v) {
@@ -108,10 +121,28 @@
       return label + ".reason должно содержать причину отказа или ошибки.";
     } else if (side.status === "insufficient" &&
         ((side.available_zat !== undefined && !isZat(side.available_zat)) ||
-         (side.required_zat !== undefined && !isZat(side.required_zat)))) {
+         (side.required_zat !== undefined && (!isZat(side.required_zat) || !side.required_zat)) ||
+         side.available_zat >= side.required_zat)) {
       return label + " содержит некорректную доступную или требуемую сумму.";
     }
     return null;
+  }
+
+  // The reducer can only delete notes. IDs, amounts, pools and wire order
+  // must survive unchanged, as must the full payment and original policy.
+  function isReductionOf(small, full) {
+    if (small.id !== full.id || small.context !== full.context ||
+        small.allowed.join() !== full.allowed.join() ||
+        small.payment.zat !== full.payment.zat || small.payment.to_pool !== full.payment.to_pool ||
+        Object.keys(small).length !== 6 || Object.keys(small.payment).length !== 2) return false;
+    var next = 0;
+    for (var note of small.notes) {
+      while (next < full.notes.length && full.notes[next].id !== note.id) next++;
+      var original = full.notes[next++];
+      if (!original || note.pool !== original.pool || note.zat !== original.zat ||
+          Object.keys(note).length !== 3) return false;
+    }
+    return true;
   }
 
   function validateReportShape(report) {
@@ -171,10 +202,29 @@
         if (report.verdict === "pass") return "Вердикт pass несовместим с FORBIDDEN_SOURCE.";
       }
     }
-    if (report.reduction != null &&
-        (!Number.isSafeInteger(report.reduction.attempts) || report.reduction.attempts < 0 ||
-          !hasText(report.reduction.stop))) {
-      return "Поле reduction должно содержать число попыток и причину остановки.";
+    if (report.reduction !== null && report.reduction !== undefined) {
+      var red = report.reduction;
+      if (!isPlainObject(red)) {
+        return "Поле reduction должно быть объектом или null.";
+      }
+      if (!isNonNegInt(red.attempts) || red.attempts > 128 || !VALID_STOPS.has(red.stop)) {
+        return "Поле reduction должно содержать число попыток и допустимую причину остановки.";
+      }
+      var redErr = validateReportShape({
+        v: report.v,
+        mode: report.mode,
+        case: red.case,
+        baseline: red.baseline,
+        candidate: red.candidate,
+        verdict: red.verdict,
+        analysis: red.analysis,
+        findings: red.findings,
+        reduction: null
+      });
+      if (redErr) return "Поле reduction некорректно: " + redErr;
+      if (!isReductionOf(red.case, c)) {
+        return "В reduction.case допустимо только удаление записей с сохранением порядка.";
+      }
     }
     if (report.verdict === "pass") {
       var metrics = deriveDisplayMetrics(report);
@@ -185,6 +235,243 @@
     }
 
     return null;
+  }
+
+  function detectDocumentKind(doc) {
+    if (!isPlainObject(doc)) return "unknown";
+    if (typeof doc.generator === "string" || Array.isArray(doc.examples) || typeof doc.tested === "number") {
+      return "fuzz-summary";
+    }
+    if (doc.case !== undefined || doc.mode !== undefined) {
+      return "report";
+    }
+    return "unknown";
+  }
+
+  function validateFuzzExample(ex, label, summary) {
+    if (!isPlainObject(ex)) return label + " должен быть объектом.";
+    if (!hasText(ex.id)) return label + ".id обязательно.";
+    if (!isUint32(ex.index)) return label + ".index должен быть uint32.";
+    if (ex.index < summary.start || ex.index >= summary.start + summary.tested ||
+        ex.id !== "fuzz-" + summary.seed + "-" + ex.index) {
+      return label + " не относится к проверенному диапазону этой серии.";
+    }
+    if (!hasText(ex.family)) return label + ".family обязательно.";
+    if (!isNonNegInt(summary.families[ex.family]) || !summary.families[ex.family]) {
+      return label + ".family отсутствует среди проверенных семейств.";
+    }
+    if (!Number.isInteger(ex.original_notes) || ex.original_notes < 1 || ex.original_notes > 64) {
+      return label + ".original_notes должно быть в диапазоне 1..64.";
+    }
+    if (!Number.isInteger(ex.notes) || ex.notes < 1 || ex.notes > ex.original_notes) {
+      return label + ".notes должно быть в диапазоне 1..original_notes.";
+    }
+    if (!isNonNegInt(ex.attempts) || ex.attempts > 128) return label + ".attempts вне диапазона 0..128.";
+    return null;
+  }
+
+  function validateCountMap(map, label, tested) {
+    if (!isPlainObject(map)) return "Поле " + label + " должно быть объектом счётчиков.";
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (!isNonNegInt(map[keys[i]]) || map[keys[i]] > tested) {
+        return label + "[" + keys[i] + "] должно быть целым от 0 до tested.";
+      }
+    }
+    return null;
+  }
+
+  function validateFuzzSummaryShape(summary) {
+    if (!isPlainObject(summary)) return "Корень файла должен быть JSON-объектом.";
+    if (summary.v !== 1) return "Поддерживается только контракт v: 1.";
+    if (summary.generator !== "synthetic-v1") return "Неизвестный generator для fuzz summary v1.";
+    if (!isUint32(summary.seed) || !isUint32(summary.start)) {
+      return "Поля seed и start должны быть целыми uint32.";
+    }
+    if (!Number.isInteger(summary.requested) || summary.requested < 1 || summary.requested > 1000000) {
+      return "Поле requested должно быть в диапазоне 1..1000000.";
+    }
+    if (!Number.isInteger(summary.threads) || summary.threads < 1 || summary.threads > 32) {
+      return "Поле threads должно быть в диапазоне 1..32.";
+    }
+    var profiles = ["respect", "drop-setting"];
+    if (!profiles.includes(summary.baseline) || !profiles.includes(summary.candidate)) {
+      return "В полях baseline и candidate ожидаются профили respect или drop-setting.";
+    }
+    if (typeof summary.reduce_all !== "boolean" || typeof summary.stopped_early !== "boolean") {
+      return "Поля reduce_all и stopped_early должны быть логическими.";
+    }
+    var countFields = [
+      "tested", "passed", "failed", "incomplete",
+      "policy_violations", "new_regressions", "distinct_signatures", "verified_replays"
+    ];
+    for (var i = 0; i < countFields.length; i++) {
+      if (!isNonNegInt(summary[countFields[i]])) {
+        return "Поле " + countFields[i] + " должно быть неотрицательным целым.";
+      }
+    }
+    if (!summary.tested || summary.tested > summary.requested ||
+        !isUint32(summary.start + summary.requested - 1)) {
+      return "Серия должна включать хотя бы одну проверку и укладываться в диапазон uint32.";
+    }
+    if (summary.passed + summary.failed + summary.incomplete !== summary.tested) {
+      return "Сумма passed + failed + incomplete должна совпадать с tested.";
+    }
+    if (summary.stopped_early !== (summary.tested < summary.requested) ||
+        (summary.stopped_early && !summary.incomplete)) {
+      return "Поле stopped_early не соответствует соотношению tested и requested.";
+    }
+    if (summary.policy_violations > summary.failed) {
+      return "Поле policy_violations не может превышать failed.";
+    }
+    if (summary.new_regressions > summary.policy_violations) {
+      return "Поле new_regressions не может превышать policy_violations.";
+    }
+    if (summary.verified_replays > summary.policy_violations) {
+      return "Поле verified_replays не может превышать policy_violations.";
+    }
+    if (!VALID_VERDICTS.has(summary.verdict)) {
+      return "Поле verdict должно быть pass, fail или incomplete.";
+    }
+    var expectedVerdict = summary.incomplete > 0 ? "incomplete" : summary.failed > 0 ? "fail" : "pass";
+    if (summary.verdict !== expectedVerdict) {
+      return "Поле verdict (" + summary.verdict + ") противоречит счётчикам failed/incomplete.";
+    }
+    var famErr = validateCountMap(summary.families, "families", summary.tested);
+    if (famErr) return famErr;
+    if (Object.values(summary.families).reduce(function (n, count) { return n + count; }, 0) !== summary.tested) {
+      return "Сумма счётчиков семейств должна совпадать с tested.";
+    }
+    var codeErr = validateCountMap(summary.finding_counts, "finding_counts", summary.tested);
+    if (codeErr) return codeErr;
+    // A failed replay can retain FORBIDDEN_SOURCE but counts as incomplete.
+    var forbidden = summary.finding_counts.FORBIDDEN_SOURCE || 0;
+    if (forbidden < summary.policy_violations || forbidden > summary.policy_violations + summary.incomplete ||
+        summary.distinct_signatures > forbidden ||
+        (summary.verdict === "pass" && Object.keys(summary.finding_counts).some(function (code) {
+          return code !== "POLICY_DRIFT" && summary.finding_counts[code] > 0;
+        }))) {
+      return "Счётчики FORBIDDEN_SOURCE, нарушений и неполных проверок не согласованы.";
+    }
+
+    if (!Array.isArray(summary.examples)) {
+      return "Поле examples должно быть массивом.";
+    }
+    if (summary.examples.length > summary.verified_replays || summary.examples.length > summary.distinct_signatures ||
+        (summary.reduce_all ? summary.policy_violations : summary.examples.length) !== summary.verified_replays ||
+        (summary.verified_replays > 0) !== (summary.smallest != null)) {
+      return "Поля examples и smallest не согласованы с подтверждёнными повторами.";
+    }
+    for (var e = 0; e < summary.examples.length; e++) {
+      var exErr = validateFuzzExample(summary.examples[e], "examples[" + e + "]", summary);
+      if (exErr) return exErr;
+      if (e && summary.examples[e - 1].index >= summary.examples[e].index) {
+        return "Индексы examples должны идти по возрастанию без повторов.";
+      }
+    }
+    if (summary.smallest !== null && summary.smallest !== undefined) {
+      var smErr = validateFuzzExample(summary.smallest, "smallest", summary);
+      if (smErr) return smErr;
+      if (summary.examples.some(function (ex) { return ex.notes < summary.smallest.notes; }) ||
+          (!summary.reduce_all && !summary.examples.some(function (ex) {
+            return ex.index === summary.smallest.index && ex.notes === summary.smallest.notes;
+          }))) return "Поле smallest противоречит примерам сокращения.";
+    }
+    if (summary.artifacts !== undefined && summary.artifacts !== null && !hasText(summary.artifacts)) {
+      return "Поле artifacts должно быть непустой строкой.";
+    }
+    return null;
+  }
+
+  function selectReportView(report, viewMode) {
+    if (viewMode === "reduced" && report && isPlainObject(report.reduction)) {
+      var r = report.reduction;
+      var extra = report.findings.filter(function (f) {
+        return f.code === "REPLAY_MISMATCH" || f.code === "REDUCTION_ERROR";
+      });
+      return {
+        v: report.v,
+        mode: report.mode,
+        case: r.case,
+        baseline: r.baseline,
+        candidate: r.candidate,
+        analysis: r.analysis,
+        verdict: report.verdict === "incomplete" ? "incomplete" : r.verdict,
+        findings: extra.length ? r.findings.concat(extra) : r.findings,
+        reduction: report.reduction
+      };
+    }
+    return report;
+  }
+
+  // Check the evidence behind the existing findings before exporting.
+  // IDs may change on reselection. The violating sides and pools may not.
+  function exportSignature(report) {
+    var m = deriveDisplayMetrics(report);
+    var signature = [];
+    for (var key of ["baseline", "candidate"]) {
+      var side = report[key];
+      var plan = m[key + "Plan"];
+      if (side.source !== "sdk" || (!plan && side.reason !== "insufficient_funds") ||
+          !canShowPass(side, plan, m.shortfallZat, m.refusals[key])) return null;
+      var findings = m.findingsBySide[key].filter(function (f) { return f.code !== "POLICY_DRIFT"; });
+      if (findings.length > 1 || (findings.length && findings[0].code !== "FORBIDDEN_SOURCE")) return null;
+      var excluded = plan ? plan.selectedNotes.filter(function (n) { return !m.allowedSet[n.pool]; }) : [];
+      var f = findings[0];
+      if (excluded.length) {
+        if (!f || f.note_ids.length !== excluded.length ||
+            !excluded.every(function (n) { return f.note_ids.includes(n.id) && f.pool === n.pool; }) ||
+            f.amount_zat !== Number(plan.forbiddenSumZat)) return null;
+      } else if (f) return null;
+      var refusal = m.refusals[key];
+      signature.push([side.profile, side.status, f ? f.pool : null, refusal ? refusal.refusal_check : null]);
+    }
+    return JSON.stringify(signature);
+  }
+
+  function canExportReduction(report) {
+    if (!report || !isPlainObject(report.reduction)) {
+      return { allowed: false, reason: "В отчёте нет сокращённого случая (reduction: null)." };
+    }
+    var r = report.reduction;
+    var err = validateReportShape(report);
+    if (err) return { allowed: false, reason: err };
+    if (hasFindingCode(report.findings, "REPLAY_MISMATCH")) {
+      return { allowed: false, reason: "Экспорт отключён: повтор не подтвердил нарушение (REPLAY_MISMATCH)." };
+    }
+    if (r.stop === "adapter_error" || hasFindingCode(report.findings, "REDUCTION_ERROR")) {
+      return { allowed: false, reason: "Экспорт отключён: сокращение прервано сбоем адаптера (adapter_error)." };
+    }
+    if (report.verdict !== "fail" || r.verdict !== "fail") {
+      return { allowed: false, reason: "Экспорт отключён: нарушение не подтверждено вердиктом fail." };
+    }
+    var original = exportSignature(report);
+    if (!original || !hasFindingCode(r.findings, "FORBIDDEN_SOURCE") || original !== exportSignature(r)) {
+      return { allowed: false, reason: "Экспорт отключён. Планы и замечания должны подтверждать одно и то же нарушение." };
+    }
+    return {
+      allowed: true,
+      reason: "Подтверждено: " + report.case.notes.length + " \u2192 " + r.case.notes.length +
+        " записей · попыток " + r.attempts + " · stop=" + r.stop
+    };
+  }
+
+  function canonicalValue(val) {
+    if (Array.isArray(val)) return val.map(canonicalValue);
+    if (isPlainObject(val)) {
+      var out = {};
+      var keys = Object.keys(val).sort();
+      for (var i = 0; i < keys.length; i++) {
+        out[keys[i]] = canonicalValue(val[keys[i]]);
+      }
+      return out;
+    }
+    return val;
+  }
+
+  function serializeSmallCase(report) {
+    if (!canExportReduction(report).allowed) return null;
+    return JSON.stringify(canonicalValue(report.reduction.case), null, 2) + "\n";
   }
 
   function canShowPass(side, plan, shortfall, refusal) {
@@ -427,7 +714,10 @@
     if (!defaultReport) return;
 
     var state = {
+      docKind: "report",
       report: defaultReport,
+      fuzzSummary: null,
+      viewMode: "original",
       fileName: null,
       unit: "zec"
     };
@@ -436,6 +726,9 @@
       caseCrumb: document.getElementById("case-crumb"),
       sourcePill: document.getElementById("source-pill"),
       sourcePillText: document.getElementById("source-pill-text"),
+      reportNav: document.getElementById("report-nav"),
+      fuzzNav: document.getElementById("fuzz-nav"),
+      unitSwitch: document.getElementById("unit-switch"),
       unitZec: document.getElementById("unit-zec"),
       unitZat: document.getElementById("unit-zat"),
       fileInput: document.getElementById("file-input"),
@@ -444,11 +737,18 @@
       errorBanner: document.getElementById("error-banner"),
       errorMessage: document.getElementById("error-message"),
       errorClose: document.getElementById("error-close"),
+      reportView: document.getElementById("report-view"),
+      fuzzView: document.getElementById("fuzz-view"),
       verdictInline: document.getElementById("verdict-inline"),
       caseEyebrow: document.getElementById("case-eyebrow"),
       heroTitle: document.getElementById("hero-title"),
       heroSubtitle: document.getElementById("hero-subtitle"),
       verdictMeta: document.getElementById("verdict-meta"),
+      viewSwitch: document.getElementById("view-switch"),
+      viewOriginal: document.getElementById("view-original"),
+      viewReduced: document.getElementById("view-reduced"),
+      reductionStatus: document.getElementById("reduction-status"),
+      exportSmallBtn: document.getElementById("export-small-btn"),
       budgetBar: document.getElementById("budget-bar"),
       barLabels: document.getElementById("bar-labels"),
       requestMarker: document.getElementById("request-marker"),
@@ -462,12 +762,28 @@
       findingsCountBadge: document.getElementById("findings-count-badge"),
       findingsList: document.getElementById("findings-list"),
       reductionNote: document.getElementById("reduction-note"),
+      fuzzVerdictInline: document.getElementById("fuzz-verdict-inline"),
+      fuzzEyebrow: document.getElementById("fuzz-eyebrow"),
+      fuzzTitle: document.getElementById("fuzz-title"),
+      fuzzSubtitle: document.getElementById("fuzz-subtitle"),
+      fuzzMeta: document.getElementById("fuzz-meta"),
+      fuzzKpiGrid: document.getElementById("fuzz-kpi-grid"),
+      fuzzExamplesSubtitle: document.getElementById("fuzz-examples-subtitle"),
+      fuzzExamplesTbody: document.getElementById("fuzz-examples-tbody"),
+      fuzzExamplesEmpty: document.getElementById("fuzz-examples-empty"),
+      fuzzCodesCount: document.getElementById("fuzz-codes-count"),
+      fuzzCodesDl: document.getElementById("fuzz-codes-dl"),
+      fuzzFamiliesCount: document.getElementById("fuzz-families-count"),
+      fuzzFamiliesDl: document.getElementById("fuzz-families-dl"),
       footerStatus: document.getElementById("footer-status")
     };
 
+    var pendingReader = null;
+
     function showError(msg) {
-      els.errorMessage.textContent = msg;
+      els.errorMessage.textContent = msg + " На экране остались прежние данные.";
       els.errorBanner.hidden = false;
+      els.exportSmallBtn.disabled = true;
     }
 
     function hideError() {
@@ -1003,26 +1319,270 @@
 
       if (report.reduction === null || report.reduction === undefined) {
         els.reductionNote.textContent =
-          "reduction: null — исходный случай без сокращения (переключение и экспорт small.json относятся к этапу B3).";
+          "reduction: null — исходный случай без сокращения. Экспорт small.json отключён.";
       } else {
+        var expInfo = canExportReduction(state.report);
         els.reductionNote.textContent =
-          "reduction: попыток " +
-          (report.reduction.attempts !== undefined ? report.reduction.attempts : "\u2014") +
-          ", остановка " + (report.reduction.stop || "\u2014") + ".";
+          "reduction: " + state.report.case.notes.length + " \u2192 " +
+          report.reduction.case.notes.length + " записей, попыток " +
+          report.reduction.attempts + ", остановка " + report.reduction.stop +
+          (expInfo.allowed ? ". Подтверждённый small.json доступен для скачивания." : ". " + expInfo.reason);
       }
     }
 
-    function render() {
-      var report = state.report;
-      var metrics = deriveDisplayMetrics(report);
+    function renderReductionBar(rootReport) {
+      var hasReduction = isPlainObject(rootReport.reduction);
+      var expInfo = canExportReduction(rootReport);
 
-      renderTopbar(report);
-      renderSummary(report, metrics);
-      renderComparison(report, metrics);
-      renderDetails(report, metrics);
+      els.viewSwitch.hidden = !hasReduction;
+      if (hasReduction) {
+        var origCount = rootReport.case.notes.length;
+        var redCount = rootReport.reduction.case.notes.length;
+        els.viewOriginal.textContent = "Исходный (" + origCount + ")";
+        els.viewReduced.textContent = "Сокращённый (" + redCount + ")";
+        els.viewOriginal.classList.toggle("is-active", state.viewMode === "original");
+        els.viewOriginal.setAttribute("aria-pressed", state.viewMode === "original" ? "true" : "false");
+        els.viewReduced.classList.toggle("is-active", state.viewMode === "reduced");
+        els.viewReduced.setAttribute("aria-pressed", state.viewMode === "reduced" ? "true" : "false");
+      }
+
+      els.reductionStatus.textContent = expInfo.reason;
+      els.reductionStatus.classList.toggle("is-warn", hasReduction && !expInfo.allowed);
+      els.exportSmallBtn.disabled = !expInfo.allowed || !els.errorBanner.hidden || !!pendingReader;
+      els.exportSmallBtn.title = expInfo.allowed
+        ? "Скачать подтверждённый reduction.case как small.json"
+        : expInfo.reason;
+    }
+
+    function formatInt(n) {
+      return groupThousands(String(n));
+    }
+
+    function pluralRu(n, one, few, many) {
+      var mod100 = Math.abs(n) % 100;
+      var mod10 = mod100 % 10;
+      if (mod100 >= 11 && mod100 <= 19) return many;
+      if (mod10 === 1) return one;
+      if (mod10 >= 2 && mod10 <= 4) return few;
+      return many;
+    }
+
+    function renderFuzzTopbar(summary) {
+      els.caseCrumb.textContent = "fuzz · seed=" + summary.seed;
+      els.sourcePill.className = "source-tag source-fuzz";
+      els.sourcePillText.textContent = "FUZZ · summary";
+      els.resetBtn.hidden = false;
+    }
+
+    function renderFuzzSummary(summary) {
+      renderFuzzTopbar(summary);
+
+      clear(els.fuzzVerdictInline);
+      els.fuzzVerdictInline.className = "verdict-inline verdict-" + summary.verdict;
+      els.fuzzVerdictInline.appendChild(el("span", "dot"));
+      var vText =
+        summary.verdict === "incomplete"
+          ? "INCOMPLETE · код 2"
+          : summary.verdict === "fail"
+          ? "FAIL · код 1"
+          : "PASS · код 0";
+      els.fuzzVerdictInline.appendChild(el("span", null, vText));
+
+      els.fuzzEyebrow.textContent =
+        summary.generator + " · seed=" + summary.seed + " · start=" + summary.start +
+        (summary.stopped_early ? " · stopped_early=true" : "");
+
+      if (summary.verdict === "incomplete") {
+        els.fuzzTitle.textContent =
+          "Неполная проверка серии: " + formatInt(summary.incomplete) + " из " +
+          formatInt(summary.tested) + " сценариев не подтверждены";
+        els.fuzzSubtitle.textContent =
+          "Любая неполная проверка даёт итоговый код 2 даже при наличии найденных нарушений" +
+          (summary.stopped_early
+            ? ". Серия остановлена досрочно (" + formatInt(summary.tested) + " из " + formatInt(summary.requested) + ")."
+            : ".");
+      } else if (summary.verdict === "fail") {
+        els.fuzzTitle.textContent =
+          "Найдено " + formatInt(summary.policy_violations) + " " +
+          pluralRu(summary.policy_violations, "нарушение", "нарушения", "нарушений") +
+          " политики из " + formatInt(summary.tested) + " " +
+          pluralRu(summary.tested, "сценария", "сценариев", "сценариев");
+        els.fuzzSubtitle.textContent =
+          "Профили " + summary.baseline + " vs " + summary.candidate +
+          ". Подтверждённых повторов после сокращения: " + formatInt(summary.verified_replays) +
+          " (уникальных сигнатур: " + formatInt(summary.distinct_signatures) + ").";
+      } else {
+        els.fuzzTitle.textContent =
+          "Нарушений не найдено: пройдено " + formatInt(summary.tested) + " сценариев";
+        els.fuzzSubtitle.textContent =
+          "Профили " + summary.baseline + " vs " + summary.candidate +
+          ". Все проверки завершены без FORBIDDEN_SOURCE и неполных исходов.";
+      }
+
+      clear(els.fuzzMeta);
+      var metaRows = [
+        ["Профили", summary.baseline + " \u2192 " + summary.candidate],
+        ["Потоки", String(summary.threads)],
+        ["Запрошено", formatInt(summary.requested)],
+        ["Файл", state.fileName || "summary.json"]
+      ];
+      if (summary.artifacts) {
+        metaRows.push(["Артефакты", summary.artifacts]);
+      }
+      for (var r = 0; r < metaRows.length; r++) {
+        els.fuzzMeta.appendChild(el("dt", null, metaRows[r][0]));
+        els.fuzzMeta.appendChild(el("dd", null, metaRows[r][1]));
+      }
+
+      // 4 KPI cells: tested, policy_violations, incomplete, verified_replays
+      clear(els.fuzzKpiGrid);
+      var fuzzKpis = [
+        {
+          label: "Проверено (tested)",
+          value: formatInt(summary.tested),
+          valClass: "",
+          sub: "passed: " + formatInt(summary.passed) + " · failed: " + formatInt(summary.failed)
+        },
+        {
+          label: "Нарушения (policy_violations)",
+          value: formatInt(summary.policy_violations),
+          valClass: summary.policy_violations > 0 ? "val-fail" : "",
+          sub: "новых регрессий: " + formatInt(summary.new_regressions)
+        },
+        {
+          label: "Неполные (incomplete)",
+          value: formatInt(summary.incomplete),
+          valClass: summary.incomplete > 0 ? "val-gold" : "",
+          sub: summary.stopped_early ? "остановлено досрочно" : "серия завершена полностью"
+        },
+        {
+          label: "Повторы (verified_replays)",
+          value: formatInt(summary.verified_replays),
+          valClass: summary.verified_replays > 0 ? "val-gold" : "",
+          sub: summary.smallest
+            ? "минимум: " + summary.smallest.notes + " зап. (" + summary.smallest.id + ")"
+            : "уникальных сигнатур: " + formatInt(summary.distinct_signatures)
+        }
+      ];
+      for (var k = 0; k < fuzzKpis.length; k++) {
+        var cell = el("div", "kpi-cell");
+        cell.appendChild(el("div", "kpi-label", fuzzKpis[k].label));
+        cell.appendChild(el("div", "kpi-value " + fuzzKpis[k].valClass, fuzzKpis[k].value));
+        cell.appendChild(el("div", "kpi-sub", fuzzKpis[k].sub));
+        els.fuzzKpiGrid.appendChild(cell);
+      }
+
+      // Examples table
+      els.fuzzExamplesSubtitle.textContent =
+        summary.examples.length + " шт." +
+        (summary.smallest ? " · наименьший: " + summary.smallest.id + " (" + summary.smallest.notes + " зап.)" : "");
+      clear(els.fuzzExamplesTbody);
+
+      if (summary.examples.length === 0) {
+        els.fuzzExamplesEmpty.hidden = false;
+        els.fuzzExamplesEmpty.textContent =
+          summary.verdict === "pass"
+            ? "Нарушений не найдено — список подтверждённых примеров пуст."
+            : summary.verdict === "incomplete"
+            ? "Подтверждённых примеров нет: проверьте причины неполных проверок в finding_counts ниже."
+            : "В сводке нет сохранённых примеров сокращения.";
+      } else {
+        els.fuzzExamplesEmpty.hidden = true;
+        var baseDir = summary.artifacts ? summary.artifacts.replace(/[\\/]+$/, "") + "/" : "";
+        for (var e = 0; e < summary.examples.length; e++) {
+          var ex = summary.examples[e];
+          var tr = el("tr");
+
+          var tdId = el("td", "mono", ex.id);
+          tdId.setAttribute("data-label", "ID случая");
+
+          var tdIdx = el("td", "num mono", String(ex.index));
+          tdIdx.setAttribute("data-label", "Индекс");
+
+          var tdFam = el("td", "mono", ex.family);
+          tdFam.setAttribute("data-label", "Семейство");
+
+          var tdNotes = el("td", "num mono");
+          tdNotes.setAttribute("data-label", "Записи (до → после)");
+          tdNotes.appendChild(document.createTextNode(ex.original_notes + " \u2192 " + ex.notes));
+          if (ex.original_notes > ex.notes) {
+            tdNotes.appendChild(el("span", "delta-tag", "\u2212" + (ex.original_notes - ex.notes)));
+          }
+
+          var tdAtt = el("td", "num mono", String(ex.attempts));
+          tdAtt.setAttribute("data-label", "Попытки");
+
+          var tdArt = el("td", "mono text-muted", baseDir + ex.id + "/report.json");
+          tdArt.setAttribute("data-label", "Артефакты");
+
+          tr.appendChild(tdId);
+          tr.appendChild(tdIdx);
+          tr.appendChild(tdFam);
+          tr.appendChild(tdNotes);
+          tr.appendChild(tdAtt);
+          tr.appendChild(tdArt);
+          els.fuzzExamplesTbody.appendChild(tr);
+        }
+      }
+
+      // Breakdown: finding_counts & families
+      function fillCountList(dlEl, countEl, map, emptyText) {
+        clear(dlEl);
+        var keys = Object.keys(map).sort();
+        countEl.textContent = keys.length + " шт.";
+        if (keys.length === 0) {
+          var row = el("div", "kv-row");
+          row.appendChild(el("dt", null, emptyText));
+          row.appendChild(el("dd", null, "0"));
+          dlEl.appendChild(row);
+          return;
+        }
+        for (var i = 0; i < keys.length; i++) {
+          var r = el("div", "kv-row");
+          var dt = el("dt", "mono", keys[i]);
+          if (keys[i] === "FORBIDDEN_SOURCE" || keys[i] === "REPLAY_MISMATCH") {
+            dt.classList.add("text-fail");
+          }
+          r.appendChild(dt);
+          r.appendChild(el("dd", null, formatInt(map[keys[i]])));
+          dlEl.appendChild(r);
+        }
+      }
+
+      fillCountList(els.fuzzCodesDl, els.fuzzCodesCount, summary.finding_counts, "Кодов замечаний нет");
+      fillCountList(els.fuzzFamiliesDl, els.fuzzFamiliesCount, summary.families, "Семейств нет");
 
       els.footerStatus.textContent =
-        "v" + report.v + " · mode=" + report.mode + " · verdict=" + report.verdict + " · case=" + report.case.id;
+        "v" + summary.v + " · fuzz=" + summary.generator + " · seed=" + summary.seed +
+        " · verdict=" + summary.verdict + " · tested=" + summary.tested;
+    }
+
+    function render() {
+      var isFuzz = state.docKind === "fuzz-summary" && state.fuzzSummary !== null;
+      els.reportView.hidden = isFuzz;
+      els.fuzzView.hidden = !isFuzz;
+      els.reportNav.hidden = isFuzz;
+      els.fuzzNav.hidden = !isFuzz;
+      els.unitSwitch.hidden = isFuzz;
+
+      if (isFuzz) {
+        els.exportSmallBtn.disabled = true;
+        renderFuzzSummary(state.fuzzSummary);
+        return;
+      }
+
+      var activeReport = selectReportView(state.report, state.viewMode);
+      var metrics = deriveDisplayMetrics(activeReport);
+
+      renderTopbar(activeReport);
+      renderSummary(activeReport, metrics);
+      renderReductionBar(state.report);
+      renderComparison(activeReport, metrics);
+      renderDetails(activeReport, metrics);
+
+      els.footerStatus.textContent =
+        "v" + activeReport.v + " · mode=" + activeReport.mode + " · verdict=" + activeReport.verdict +
+        " · case=" + activeReport.case.id + (state.viewMode === "reduced" ? " (reduced)" : "");
     }
 
     function loadJsonText(rawText, fileName) {
@@ -1033,13 +1593,30 @@
         showError("Файл «" + fileName + "» не является корректным JSON.");
         return;
       }
+      var kind = detectDocumentKind(parsed);
+      if (kind === "fuzz-summary") {
+        var fuzzErr = validateFuzzSummaryShape(parsed);
+        if (fuzzErr) {
+          showError("Сводка fuzz «" + fileName + "» не соответствует контракту v1: " + fuzzErr);
+          return;
+        }
+        hideError();
+        state.docKind = "fuzz-summary";
+        state.fuzzSummary = parsed;
+        state.fileName = fileName;
+        render();
+        return;
+      }
       var validationError = validateReportShape(parsed);
       if (validationError) {
         showError("Файл «" + fileName + "» не соответствует контракту v1: " + validationError);
         return;
       }
       hideError();
+      state.docKind = "report";
       state.report = parsed;
+      state.fuzzSummary = null;
+      state.viewMode = "original";
       state.fileName = fileName;
       render();
     }
@@ -1058,6 +1635,35 @@
       }
     });
 
+    els.viewOriginal.addEventListener("click", function () {
+      if (state.viewMode !== "original") {
+        state.viewMode = "original";
+        render();
+      }
+    });
+
+    els.viewReduced.addEventListener("click", function () {
+      if (state.viewMode !== "reduced" && isPlainObject(state.report.reduction)) {
+        state.viewMode = "reduced";
+        render();
+      }
+    });
+
+    els.exportSmallBtn.addEventListener("click", function () {
+      if (state.docKind !== "report" || els.exportSmallBtn.disabled) return;
+      var payload = serializeSmallCase(state.report);
+      if (!payload) return;
+      var blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "small.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
     els.loadBtn.addEventListener("click", function () {
       els.fileInput.value = "";
       els.fileInput.click();
@@ -1066,24 +1672,37 @@
     els.fileInput.addEventListener("change", function (event) {
       var file = event.target.files && event.target.files[0];
       if (!file) return;
+      if (pendingReader) pendingReader.abort();
+      els.exportSmallBtn.disabled = true;
       var reader = new FileReader();
+      pendingReader = reader;
       reader.onload = function () {
+        pendingReader = null;
         loadJsonText(String(reader.result || ""), file.name);
       };
       reader.onerror = function () {
+        pendingReader = null;
         showError("Не удалось прочитать файл «" + file.name + "» с диска.");
       };
       reader.readAsText(file, "utf-8");
     });
 
     els.resetBtn.addEventListener("click", function () {
+      if (pendingReader) pendingReader.abort();
+      pendingReader = null;
       hideError();
+      state.docKind = "report";
       state.report = defaultReport;
+      state.fuzzSummary = null;
+      state.viewMode = "original";
       state.fileName = null;
       render();
     });
 
-    els.errorClose.addEventListener("click", hideError);
+    els.errorClose.addEventListener("click", function () {
+      hideError();
+      render();
+    });
 
     render();
   }
@@ -1093,7 +1712,12 @@
     formatZatExact: formatZatExact,
     formatAmount: formatAmount,
     forbiddenSummary: forbiddenSummary,
+    detectDocumentKind: detectDocumentKind,
     validateReportShape: validateReportShape,
+    validateFuzzSummaryShape: validateFuzzSummaryShape,
+    selectReportView: selectReportView,
+    canExportReduction: canExportReduction,
+    serializeSmallCase: serializeSmallCase,
     deriveDisplayMetrics: deriveDisplayMetrics
   };
 
