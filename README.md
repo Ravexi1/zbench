@@ -2,11 +2,13 @@
 
 **Catch the Zcash payment that should have failed.**
 
-A wallet user permits spending from Ironwood only. An update silently drops that preference. The payment succeeds, but it draws on a second shielded pool. ZBench will turn this difference into a small, repeatable test for the wallet team.
+A wallet user permits spending from Ironwood only. An update silently drops that preference. The planner now includes a second shielded pool. ZBench turns that change into a small, repeatable test for the wallet team.
 
 **Zcash Build Weekend Kazakhstan · VI — Developer Tools & Infrastructure · Prototype**
 
-The [Rust adapter](adapters/zcash/) and the [offline report viewer](report/) run independently. In the [first SDK run](evidence/c1/README.md), the restricted profile refused the payment. Dropping the setting produced a plan using Sapling note 3. The C++20 runner, verdict engine and case reducer are still planned.
+The [C++20 core](core/) compares two profiles through the [Rust adapter](adapters/zcash/). In the [recorded example](cases/recorded/report.json), only 0.90 ZEC is permitted for a 1 ZEC payment. The restricted profile refuses it. The other profile uses 0.20 ZEC from Sapling note 3, triggering `FORBIDDEN_SOURCE`.
+
+**Try the report without building.** From a local checkout open `report/index.html`, then load `cases/recorded/report.json`. The initial screen is labelled FIXTURE. The saved SDK run is labelled RECORDED.
 
 | Для команды | Что открыть |
 | --- | --- |
@@ -31,38 +33,60 @@ Before submission we will check the names against the event registration.
 
 Wallet developers need to know when a change to their application silently weakens a user's spending restriction. A test that checks only “did the transaction succeed?” can reward exactly the wrong behavior.
 
-ZBench will give two wallet configurations the same synthetic balance and payment request, keep the user's intent separate, and inspect which inputs each configuration actually selected. A failing case will be reduced and exported for local replay and CI. A reviewer should be able to see which note broke the rule and why the original refusal was correct.
+ZBench gives two wallet configurations the same synthetic balance and payment request, keeps the user's intent separate, and inspects which inputs each configuration actually selected. The CLI can reduce a failing case and export it for local replay and CI.
 
 ## 3. Zcash Integration
 
-The planned C++20 runner will call a small separate adapter for [librustzcash](https://github.com/zcash/librustzcash). The first experiment uses `zcash_client_backend` 0.25.0, `FixedNotes`, `GreedyInputSelector` and two settings of `SpendPolicy`. The fee check uses a fixed historical [ZIP 317](https://zips.z.cash/zip-0317) profile.
+The runner calls a separate adapter for [librustzcash](https://github.com/zcash/librustzcash). The [pinned experiment](evidence/c1/README.md) uses `zcash_client_backend` 0.25.0, `FixedNotes`, `GreedyInputSelector` and two settings of `SpendPolicy`. C++ verifies conservation of value using the SDK fee. The independent [ZIP 317](https://zips.z.cash/zip-0317) check remains `unverified` because v1 lacks padded action counts.
 
 Only synthetic notes are in scope. The adapter stops at a proposed payment. No signing, broadcast, personal addresses, account secrets or live balances are needed. Anyone given a report can read the synthetic values in it. A proposed transfer has no on-chain footprint. A mined transfer between shielded pools would reveal the net value moving between pools.
 
 ## 4. Installation
 
-The viewer works in a modern browser with JavaScript and BigInt. Its tests use Node.js (tested with Node 24). For the adapter on Linux or WSL, install [rustup](https://rustup.rs) and the build tools for your distribution (`build-essential` on Ubuntu). Run Cargo inside `adapters/zcash` so rustup picks the pinned compiler. The first build downloads the toolchain and dependencies.
+Use Linux or WSL, a C++20 compiler, CMake 3.20+, Python 3.9+ for tests and [rustup](https://rustup.rs) for live comparisons. Tested on Debian 13 with GCC 14, CMake 3.31, Python 3.12, Rust 1.100.1 and Node 24. On Ubuntu the build packages are `build-essential cmake python3`. CMake uses an installed [nlohmann/json](https://github.com/nlohmann/json/tree/v3.12.0) 3.11+ (MIT) or downloads 3.12.0 with a pinned SHA-256. Cargo uses the checked-in lockfile. After setup, checks and the viewer work offline.
+
+From the repository root in Bash, build both modules and register the live tests.
+
+```bash
+(cd adapters/zcash && cargo build --locked --release)
+adapter="${CARGO_TARGET_DIR:-$PWD/adapters/zcash/target}/release/zbench-zcash-adapter"
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DZBENCH_TEST_ADAPTER="$adapter"
+cmake --build build --parallel 3
+```
+
+For a C++-only build, skip Cargo and omit `-DZBENCH_TEST_ADAPTER` in a fresh build directory. The recorded comparison and the core tests still work. Use `--adapter PATH` for a custom executable location. Use an absolute path for a custom `CARGO_TARGET_DIR`.
 
 ## 5. Running the Project
 
-Open `report/index.html` from a local checkout. It starts with a labelled fixture. The file picker expects a single [report.json](docs/CONTRACT.md) with both profiles, findings and a verdict.
-
-To reproduce the SDK responses from the repository root, run
+**Exit codes** are `0` for pass, `1` for a confirmed failure and `2` for incomplete evidence, malformed input or an execution error. The first two checks below deliberately return `1`. Look for `candidate/FORBIDDEN_SOURCE` in stderr. The last two checks must return `0`.
 
 ```bash
-cd adapters/zcash
-cargo run --locked --quiet < ../../evidence/c1/requests.jsonl
+build/zbench check cases/noisy.json --baseline respect --candidate drop-setting \
+  --reduce --small out/small.json --out out/report.json --save-pair out/pair
+build/zbench check out/small.json --out out/replay.json
+build/zbench check out/small.json --candidate respect --out out/fixed.json
+build/zbench check cases/funded.json --candidate respect --out out/control.json
 ```
 
-Each output line is one adapter response. Generating a complete report from those lines is the planned C++ integration step.
+The noisy case shrinks from seven notes to IDs 1, 2 and 3. Open any generated report in the viewer. The CLI exports `reduction.case` to `out/small.json` for replay. The viewer currently displays the original comparison and a reduction summary. A file containing just a case is input to the CLI.
+
+For a saved comparison without an SDK process, use the included request/response pairs. This command also reproduces the expected failure.
+
+```bash
+build/zbench inspect cases/pool-001.json cases/recorded/before.json \
+  cases/recorded/after.json --out out/recorded.json
+```
+
+Use `build/zbench validate cases/noisy.json` to check the input alone. The [contract and CLI reference](docs/CONTRACT.md) cover capture format, timeouts, reduction and benchmarks.
 
 ## 6. Testing
 
-Run both suites from the repository root. The adapter tests also replay the nine recorded requests and compare the responses byte for byte.
+Run from the repository root. A full build registers `reducer`, `core` and `sdk` in CTest. The SDK suite requires the real executable. Its tests check specific verdicts, sides and note IDs, including the expected red path.
 
 ```bash
-node --test tests/report/report.test.cjs
-(cd adapters/zcash && cargo test --locked)
+ctest --test-dir build --output-on-failure
+node --test tests/report/report.test.cjs tests/core/viewer.test.cjs
+(cd adapters/zcash && cargo test --locked --release)
 ```
 
 The first acceptance test is a 1 ZEC payment with only 0.90 ZEC in the permitted pool and another 0.20 ZEC elsewhere. A correct refusal passes. A successful plan using the excluded pool fails. A second positive control must succeed within the permitted pool. The [test matrix](docs/CONTRACT.md#tests) also covers allowed mixing, fees, incomplete evidence and deterministic replay.
@@ -71,7 +95,7 @@ The first acceptance test is a 1 ZEC payment with only 0.90 ZEC in the permitted
 
 The experiment deliberately changes a caller setting in a test adapter. The SDK honored both settings in the recorded runs. The check concerns the wallet's promise to its user. It cannot certify anonymity, identify real users or establish that any deployed wallet is affected.
 
-**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, added regression tests and checked the recorded outputs. Each contributor will record further AI assistance, their own decisions and tests, and the licenses of reused components.
+**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, and generated the C++20 core, CLI, test cases and integration checks for Ravexi1. The recorded pair comes from the pinned Rust adapter. The C++ report can be regenerated with the commands above. Human review and a complete third-party license inventory remain part of the release checklist.
 
 ## 8. Demo
 

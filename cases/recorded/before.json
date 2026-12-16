@@ -1,0 +1,50 @@
+{
+  "request": {
+    "case": {
+      "allowed": [
+        "ironwood"
+      ],
+      "context": "nu63-main-3500000",
+      "id": "pool-001",
+      "notes": [
+        {
+          "id": 1,
+          "pool": "ironwood",
+          "zat": 55000000
+        },
+        {
+          "id": 2,
+          "pool": "ironwood",
+          "zat": 35000000
+        },
+        {
+          "id": 3,
+          "pool": "sapling",
+          "zat": 20000000
+        }
+      ],
+      "payment": {
+        "to_pool": "ironwood",
+        "zat": 100000000
+      },
+      "v": 1
+    },
+    "profile": "respect",
+    "request_id": "pool-001-a",
+    "v": 1
+  },
+  "response": {
+    "available_zat": 90000000,
+    "effective_allowed": [
+      "ironwood"
+    ],
+    "profile": "respect",
+    "reason": "insufficient_funds",
+    "request_id": "pool-001-a",
+    "required_zat": 100010000,
+    "sdk_version": "0.25.0",
+    "source": "sdk",
+    "status": "insufficient",
+    "v": 1
+  }
+}
