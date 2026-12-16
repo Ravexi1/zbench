@@ -188,6 +188,171 @@ test("T8: identify violations on either side or both without double-counting not
   assert.match(app.forbiddenSummary(app.deriveDisplayMetrics(report)), /базовый/);
 });
 
+test("B3: switching original/reduced updates both columns and exports exact small.json on fuzz-42-55", () => {
+  const fuzz55Path = path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "report.json");
+  const smallPath = path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "small.json");
+  const replayPath = path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "replay.json");
+  const fuzz55 = JSON.parse(fs.readFileSync(fuzz55Path, "utf8"));
+  const expectedSmall = fs.readFileSync(smallPath, "utf8").replace(/\r\n/g, "\n");
+  const replay = JSON.parse(fs.readFileSync(replayPath, "utf8"));
+
+  assert.equal(app.detectDocumentKind(fuzz55), "report");
+  assert.equal(app.validateReportShape(fuzz55), null);
+
+  const origView = app.selectReportView(fuzz55, "original");
+  const redView = app.selectReportView(fuzz55, "reduced");
+  const origM = app.deriveDisplayMetrics(origView);
+  const redM = app.deriveDisplayMetrics(redView);
+
+  assert.equal(origView.case.notes.length, 10);
+  assert.equal(redView.case.notes.length, 2);
+  assert.equal(origM.allowedTotalZat, 72359013n);
+  assert.equal(redM.allowedTotalZat, 23193694n);
+  assert.equal(origM.totalBalanceZat, 241623448n);
+  assert.equal(redM.totalBalanceZat, 60289819n);
+  assert.equal(origView.baseline.request_id, "fuzz-42-55-a");
+  assert.equal(redView.baseline.request_id, "fuzz-42-55-r9-a");
+  assert.equal(origView.candidate.request_id, "fuzz-42-55-b");
+  assert.equal(redView.candidate.request_id, "fuzz-42-55-r9-b");
+  assert.deepEqual(redM.candidatePlan.forbiddenIds, [4]);
+  assert.deepEqual(redM.baselinePlan.forbiddenIds, []);
+
+  assert.equal(app.canExportReduction(fuzz55).allowed, true);
+  const exported = app.serializeSmallCase(fuzz55);
+  assert.equal(exported, expectedSmall);
+  assert.deepEqual(JSON.parse(exported), replay.case);
+});
+
+test("B3: export is disabled without confirmed reduction and invalid reductions are rejected", () => {
+  const fuzz55 = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "report.json"), "utf8")
+  );
+
+  // Fixture has reduction: null
+  assert.equal(app.canExportReduction(fixtureJs).allowed, false);
+  assert.equal(app.serializeSmallCase(fixtureJs), null);
+
+  // Interrupted by adapter_error
+  const adapterErr = structuredClone(fuzz55);
+  adapterErr.verdict = "incomplete";
+  adapterErr.reduction.stop = "adapter_error";
+  adapterErr.findings.push({
+    code: "REDUCTION_ERROR",
+    side: "candidate",
+    note_ids: [],
+    message: "Reduction interrupted."
+  });
+  assert.equal(app.validateReportShape(adapterErr), null);
+  assert.equal(app.canExportReduction(adapterErr).allowed, false);
+  assert.equal(app.serializeSmallCase(adapterErr), null);
+  assert.equal(app.selectReportView(adapterErr, "reduced").verdict, "incomplete");
+
+  // Unreproducible replay (REPLAY_MISMATCH)
+  const mismatch = structuredClone(fuzz55);
+  mismatch.verdict = "incomplete";
+  mismatch.findings.push({
+    code: "REPLAY_MISMATCH",
+    side: "candidate",
+    note_ids: [],
+    message: "The reduced case did not reproduce the original violation."
+  });
+  assert.equal(app.validateReportShape(mismatch), null);
+  assert.equal(app.canExportReduction(mismatch).allowed, false);
+  assert.equal(app.serializeSmallCase(mismatch), null);
+
+  // Invalid reduction stop / bloated note count rejected
+  const badStop = structuredClone(fuzz55);
+  badStop.reduction.stop = "unknown_stop";
+  assert.match(app.validateReportShape(badStop), /reduction/);
+
+  const badGrow = structuredClone(fuzz55);
+  badGrow.reduction.case.notes = structuredClone(fuzz55.case.notes);
+  badGrow.reduction.case.notes.push({ id: 99, pool: "sapling", zat: 1000 });
+  assert.match(app.validateReportShape(badGrow), /reduction/);
+});
+
+test("B6: fuzz summary.json validates fail, pass, incomplete and rejects contradictory summaries", () => {
+  const failSummary = {
+    v: 1,
+    generator: "synthetic-v1",
+    seed: 42,
+    start: 0,
+    requested: 100,
+    threads: 4,
+    baseline: "respect",
+    candidate: "drop-setting",
+    reduce_all: false,
+    tested: 100,
+    passed: 57,
+    failed: 43,
+    incomplete: 0,
+    policy_violations: 43,
+    new_regressions: 43,
+    families: { "ironwood-gap": 13, mixed: 12 },
+    finding_counts: { FORBIDDEN_SOURCE: 43, POLICY_DRIFT: 100 },
+    distinct_signatures: 4,
+    verified_replays: 4,
+    examples: [
+      { id: "fuzz-42-55", index: 55, family: "mixed", original_notes: 10, notes: 2, attempts: 12 }
+    ],
+    smallest: { id: "fuzz-42-55", index: 55, family: "mixed", original_notes: 10, notes: 2, attempts: 12 },
+    stopped_early: false,
+    verdict: "fail",
+    artifacts: "out/fuzz/seed-42-abc123"
+  };
+
+  assert.equal(app.detectDocumentKind(failSummary), "fuzz-summary");
+  assert.equal(app.validateFuzzSummaryShape(failSummary), null);
+
+  // Clean pass summary without violations
+  const passSummary = {
+    ...structuredClone(failSummary),
+    candidate: "respect",
+    passed: 100,
+    failed: 0,
+    policy_violations: 0,
+    new_regressions: 0,
+    finding_counts: {},
+    distinct_signatures: 0,
+    verified_replays: 0,
+    examples: [],
+    smallest: null,
+    verdict: "pass"
+  };
+  assert.equal(app.validateFuzzSummaryShape(passSummary), null);
+
+  // Incomplete summary with early stop and partial violations
+  const incompleteSummary = {
+    ...structuredClone(failSummary),
+    tested: 12,
+    passed: 6,
+    failed: 5,
+    incomplete: 1,
+    policy_violations: 5,
+    new_regressions: 5,
+    verified_replays: 1,
+    finding_counts: { FORBIDDEN_SOURCE: 5, REPLAY_MISMATCH: 1 },
+    stopped_early: true,
+    verdict: "incomplete"
+  };
+  assert.equal(app.validateFuzzSummaryShape(incompleteSummary), null);
+
+  // Contradictory summaries must fail validation
+  for (const mutate of [
+    s => { s.verdict = "fail"; s.incomplete = 1; s.passed -= 1; },
+    s => { s.verdict = "pass"; },
+    s => { s.passed += 1; },
+    s => { s.stopped_early = true; },
+    s => { s.examples[0].notes = 11; },
+    s => { s.verified_replays = 0; },
+    s => { s.generator = "other"; }
+  ]) {
+    const bad = structuredClone(failSummary);
+    mutate(bad);
+    assert.ok(app.validateFuzzSummaryShape(bad), String(mutate));
+  }
+});
+
 test("offline static audit: zero network URLs, zero external fonts, zero fetch/innerHTML", () => {
   const files = ["index.html", "styles.css", "app.js", "fixture.js"];
   for (const name of files) {

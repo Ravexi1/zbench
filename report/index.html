@@ -28,21 +28,27 @@
         </span>
       </div>
 
-      <nav class="topnav" aria-label="Разделы отчёта">
+      <nav id="report-nav" class="topnav" aria-label="Разделы отчёта">
         <a href="#summary" class="nav-link">Сводка</a>
         <a href="#comparison" class="nav-link">Сравнение</a>
         <a href="#details" class="nav-link">Записи и выводы</a>
       </nav>
 
+      <nav id="fuzz-nav" class="topnav" aria-label="Разделы сводки fuzz" hidden>
+        <a href="#fuzz-summary" class="nav-link">Сводка</a>
+        <a href="#fuzz-examples" class="nav-link">Примеры</a>
+        <a href="#fuzz-breakdown" class="nav-link">Коды и семейства</a>
+      </nav>
+
       <div class="topbar-actions">
-        <div class="unit-switch" role="group" aria-label="Единица отображения сумм">
+        <div id="unit-switch" class="unit-switch" role="group" aria-label="Единица отображения сумм">
           <button id="unit-zec" type="button" class="unit-btn is-active" aria-pressed="true">ZEC</button>
           <button id="unit-zat" type="button" class="unit-btn" aria-pressed="false">zat</button>
         </div>
 
         <input id="file-input" type="file" accept=".json,application/json" hidden>
-        <button id="load-btn" type="button" class="btn btn-primary">
-          <span>Открыть report.json</span>
+        <button id="load-btn" type="button" class="btn btn-primary" title="Открыть report.json, replay.json или fuzz summary.json">
+          <span>Открыть JSON</span>
         </button>
 
         <button id="reset-btn" type="button" class="btn btn-ghost" hidden>
@@ -61,21 +67,38 @@
       <button id="error-close" type="button" class="btn btn-ghost btn-xs">Скрыть</button>
     </div>
 
-    <section id="summary" class="summary-block" aria-labelledby="hero-title">
-      <div class="summary-header">
-        <div class="summary-title-col">
-          <div class="summary-meta-line">
-            <span id="verdict-inline" class="verdict-inline"></span>
-            <span id="case-eyebrow" class="mono meta-inline"></span>
+    <div id="report-view">
+      <section id="summary" class="summary-block" aria-labelledby="hero-title">
+        <div class="summary-header">
+          <div class="summary-title-col">
+            <div class="summary-meta-line">
+              <span id="verdict-inline" class="verdict-inline"></span>
+              <span id="case-eyebrow" class="mono meta-inline"></span>
+            </div>
+            <h1 id="hero-title" class="hero-title"></h1>
+            <p id="hero-subtitle" class="hero-subtitle"></p>
           </div>
-          <h1 id="hero-title" class="hero-title"></h1>
-          <p id="hero-subtitle" class="hero-subtitle"></p>
+
+          <dl class="core-meta" id="verdict-meta" aria-label="Сведения о прогоне и ядре"></dl>
         </div>
 
-        <dl class="core-meta" id="verdict-meta" aria-label="Сведения о прогоне и ядре"></dl>
-      </div>
+        <div id="reduction-bar" class="reduction-bar" aria-label="Управление сокращённым случаем">
+          <div class="reduction-bar-left">
+            <div id="view-switch" class="unit-switch" role="group" aria-label="Вариант случая" hidden>
+              <button id="view-original" type="button" class="unit-btn is-active" aria-pressed="true">Исходный</button>
+              <button id="view-reduced" type="button" class="unit-btn" aria-pressed="false">Сокращённый</button>
+            </div>
+            <span id="reduction-status" class="mono reduction-status"></span>
+          </div>
 
-      <div class="scale-block">
+          <div class="reduction-bar-right">
+            <button id="export-small-btn" type="button" class="btn btn-outline-gold" disabled>
+              <span>Скачать small.json</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="scale-block">
         <div class="scale-top">
           <span class="scale-label">Шкала баланса и граница разрешения</span>
           <div id="bar-labels" class="bar-labels" aria-label="Разбивка записей на шкале"></div>
@@ -145,6 +168,79 @@
         </div>
       </div>
     </section>
+    </div>
+
+    <div id="fuzz-view" hidden>
+      <section id="fuzz-summary" class="summary-block" aria-labelledby="fuzz-title">
+        <div class="summary-header">
+          <div class="summary-title-col">
+            <div class="summary-meta-line">
+              <span id="fuzz-verdict-inline" class="verdict-inline"></span>
+              <span id="fuzz-eyebrow" class="mono meta-inline"></span>
+            </div>
+            <h1 id="fuzz-title" class="hero-title"></h1>
+            <p id="fuzz-subtitle" class="hero-subtitle"></p>
+          </div>
+
+          <dl class="core-meta" id="fuzz-meta" aria-label="Параметры серии fuzz"></dl>
+        </div>
+
+        <div id="fuzz-kpi-grid" class="kpi-strip kpi-strip-4"></div>
+      </section>
+
+      <section id="fuzz-examples" class="section" aria-labelledby="fuzz-examples-heading">
+        <div class="section-bar">
+          <h2 id="fuzz-examples-heading" class="section-title">Подтверждённые примеры сокращения (examples)</h2>
+          <p id="fuzz-examples-subtitle" class="section-subtitle mono"></p>
+        </div>
+
+        <div class="fuzz-frame">
+          <div class="table-wrap">
+            <table class="notes-table fuzz-table" aria-label="Список примеров серии fuzz">
+              <thead>
+                <tr>
+                  <th scope="col">ID случая</th>
+                  <th scope="col" class="num">Индекс</th>
+                  <th scope="col">Семейство</th>
+                  <th scope="col" class="num">Записи (до → после)</th>
+                  <th scope="col" class="num">Попытки</th>
+                  <th scope="col">Файлы артефактов</th>
+                </tr>
+              </thead>
+              <tbody id="fuzz-examples-tbody"></tbody>
+            </table>
+          </div>
+          <p id="fuzz-examples-empty" class="empty-state" hidden></p>
+        </div>
+      </section>
+
+      <section id="fuzz-breakdown" class="section" aria-labelledby="fuzz-breakdown-heading">
+        <div class="section-bar">
+          <h2 id="fuzz-breakdown-heading" class="section-title">Счётчики кодов и семейств</h2>
+          <p class="section-subtitle">
+            Значения берутся напрямую из <code>summary.json</code> ядра C++ без пересчёта.
+          </p>
+        </div>
+
+        <div class="details-frame details-frame-even">
+          <div class="details-pane details-pane-notes">
+            <div class="pane-head">
+              <h3 class="pane-title">finding_counts</h3>
+              <span id="fuzz-codes-count" class="mono pane-meta"></span>
+            </div>
+            <dl id="fuzz-codes-dl" class="kv-list"></dl>
+          </div>
+
+          <div class="details-pane details-pane-findings">
+            <div class="pane-head">
+              <h3 class="pane-title">families</h3>
+              <span id="fuzz-families-count" class="mono pane-meta"></span>
+            </div>
+            <dl id="fuzz-families-dl" class="kv-list"></dl>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="footer" role="contentinfo">
