@@ -1,0 +1,43 @@
+# Copy to .github/workflows/zbench.yml in the consuming wallet repository.
+name: ZBench wallet policy
+
+"on": pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out pinned ZBench
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ravexi1/zbench
+          ref: 1fdad5d2ff565d31894d71263aa8e9b07470d961
+          path: zbench
+          persist-credentials: false
+      - name: Check out base revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: proposed
+          persist-credentials: false
+      - name: Build the comparison tool
+        run: |
+          cmake -S zbench -B engine -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build engine --parallel 2 --target zbench
+      - name: Build both wallet adapters
+        run: |
+          (cd base && bash ci/build-zbench-adapter.sh "$RUNNER_TEMP/base-adapter")
+          (cd proposed && bash ci/build-zbench-adapter.sh "$RUNNER_TEMP/pr-adapter")
+      - name: Check payment sources and replay reduced cases
+        run: |
+          bash zbench/examples/github-actions/check.sh "$PWD/engine/zbench" \
+            "$RUNNER_TEMP/base-adapter" "$RUNNER_TEMP/pr-adapter" "$RUNNER_TEMP/zbench-results"

@@ -13,7 +13,7 @@ void expect(bool value, const char* reason) {
 std::vector<Json> generated(const FuzzOptions& options) {
     std::vector<Json> cases;
     // Collect all generated inputs via the ordered sink without invoking any SDK.
-    const auto result = fuzz(options, {}, [](const Json&) -> Json {
+    const auto result = fuzz(options, {}, [](Variant, const Json&) -> Json {
         throw Problem("NO_EVIDENCE", "Generator test only.");
     }, [&](const FuzzItem& item) {
         expect(item.index == options.start + cases.size(), "wrong sink order");
@@ -55,7 +55,7 @@ void unstable_replay_test() {
     // Make one deliberately unstable local test double. A fresh check of the
     // reduced input refuses, even though the search observed a forbidden plan.
     int rounds = 0;
-    const auto planner = [&](const Json& request) {
+    const auto planner = [&](Variant, const Json& request) {
         const Scenario c(request.at("case"));
         const bool candidate = request.at("profile") == "drop-setting";
         const auto id = text(request.at("request_id"));

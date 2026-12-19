@@ -32,10 +32,10 @@ Batch measure(std::span<const Scenario> cases, const Profiles& profiles,
     detail::parallel_for(batch.rows.size(), jobs, [&](std::size_t i) {
         auto& row = batch.rows[i];
         const auto begin = Clock::now();
-        auto timed = [&](const Json& request) {
+        auto timed = [&](Variant variant, const Json& request) {
             const auto sent = Clock::now();
             try {
-                auto r = planner(request);
+                auto r = planner(variant, request);
                 row.adapter += Clock::now() - sent;
                 return r;
             } catch (...) {

@@ -255,12 +255,13 @@ Json combine(const Scenario& c, const Side& a, const Side& b, std::string_view m
 Run check(const Scenario& c, const Profiles& profiles, const Planner& planner, int trial) {
     std::string prefix = text(c.wire.at("id"));
     if (trial > 0) prefix += "-r" + std::to_string(trial);
-    auto run = [&](const std::string& profile, const char* suffix, Json& capture) {
+    auto run = [&](Variant variant, const std::string& profile, Json& capture) {
+        const char* suffix = variant == Variant::baseline ? "-a" : "-b";
         Json request{{"v", 1u}, {"request_id", prefix + suffix}, {"profile", profile}, {"case", c.wire}};
         auto side = guarded([&] {
             if (profile != "respect" && profile != "drop-setting")
                 throw Problem("INVALID_PROFILE", "Unsupported profile.");
-            return assess(c, request, planner(request), false);
+            return assess(c, request, planner(variant, request), false);
         });
         // Preserve the known request metadata even on a timeout or an invalid response.
         if (side.response.at("source").is_null()) {
@@ -271,8 +272,8 @@ Run check(const Scenario& c, const Profiles& profiles, const Planner& planner, i
         return side;
     };
     Run out;
-    auto baseline = run(profiles.baseline, "-a", out.before);
-    auto candidate = run(profiles.candidate, "-b", out.after);
+    auto baseline = run(Variant::baseline, profiles.baseline, out.before);
+    auto candidate = run(Variant::candidate, profiles.candidate, out.after);
     out.report = combine(c, baseline, candidate, "live");
     return out;
 }

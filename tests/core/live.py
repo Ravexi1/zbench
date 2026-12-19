@@ -1,12 +1,81 @@
 """End-to-end comparisons with the actual Rust executable."""
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
-from support import CASES, Cli, lines, load
+from support import CASES, EXE, ROOT, Cli, lines, load
 
 ADAPTER = Path(sys.argv.pop(1)).resolve()
+
+
+class Builds(Cli):
+    def setUp(self):
+        super().setUp()
+        env = patch.dict(os.environ, ZBENCH_SDK=str(ADAPTER))
+        env.start()
+        self.addCleanup(env.stop)
+        self.legacy = ROOT / "examples/legacy-policy"
+        self.pair = ("--baseline-adapter", ADAPTER, "--candidate-adapter", self.legacy)
+
+    def test_same_profiles_distinct_builds_capture_and_reverse(self):
+        restricted = CASES / "zallet-755/restricted.json"
+        result = self.invoke(1, "check", restricted, *self.pair, "--save-pair", "trace")
+        self.assertEqual(result["baseline"]["status"], "insufficient")
+        self.assertTrue(result["analysis"]["new_regression"])
+        self.assertEqual(self.assert_finding(result, "FORBIDDEN_SOURCE")["note_ids"], [2])
+        for name in ("before", "after"):
+            req = load(self.dir / "trace" / (name + ".json"))["request"]
+            self.assertEqual((req["case"], req["profile"]), (load(restricted), "respect"))
+        inspected = self.invoke(1, "inspect", restricted, "trace/before.json", "trace/after.json")
+        self.assertEqual(inspected, dict(result, mode="recorded"))
+        reverse = self.invoke(1, "check", restricted, "--baseline-adapter", self.legacy,
+                              "--candidate-adapter", ADAPTER)
+        self.assert_finding(reverse, "FORBIDDEN_SOURCE", "baseline")
+        self.assertFalse(reverse["analysis"]["new_regression"])
+        self.assertEqual(reverse["candidate"]["status"], "insufficient")
+
+    def test_missing_build_never_falls_back_and_profile_override_is_explicit(self):
+        path = CASES / "pool-001.json"
+        for side in ("baseline", "candidate"):
+            pair = list(self.pair)
+            pair[1 if side == "baseline" else 3] = self.dir / "missing"
+            r = self.invoke(2, "check", path, *pair)
+            self.assert_finding(r, "ADAPTER_START", side)
+            self.assertEqual(r["verdict"], "incomplete")
+        same = ("--baseline-adapter", ADAPTER, "--candidate-adapter", ADAPTER)
+        self.invoke(0, "check", path, *same)
+        r = self.invoke(1, "check", path, *same, "--candidate", "drop-setting")
+        self.assert_finding(r, "FORBIDDEN_SOURCE")
+
+    def test_parallel_comparison_and_replay(self):
+        issues = self.invoke(1, "fuzz", "--start", "55", "--cases", "1", *self.pair)
+        self.assertEqual((issues["new_regressions"], issues["verified_replays"]), (1, 1))
+        folder = self.dir / issues["artifacts"] / "fuzz-42-55"
+        self.assertEqual(load(folder / "small.json"), load(CASES / "fuzz-42-55/small.json"))
+        for report in ("report.json", "replay.json"):
+            r = load(folder / report)
+            self.assertEqual(r["candidate"]["profile"], "respect")
+            self.assertEqual(self.assert_finding(r, "FORBIDDEN_SOURCE")["note_ids"], [4])
+        batch = self.invoke(1, "bench", CASES / "zallet-755/restricted.json",
+                            CASES / "zallet-755/both.json", *self.pair, "--repeat", "2")
+        self.assertTrue(batch["identical"])
+        self.assertEqual([r["parallel"] for r in batch["results"]], ["fail", "pass"] * 2)
+
+    def test_consumer_gate(self):
+        for code, build in ((0, ADAPTER), (1, self.legacy), (2, self.dir / "absent")):
+            dest = self.dir / str(code)
+            proc = subprocess.run(["bash", ROOT / "examples/github-actions/check.sh",
+                                   EXE, ADAPTER, build, dest], cwd=self.dir,
+                                  capture_output=True, timeout=30)
+            self.assertEqual(proc.returncode, code, proc.stderr)
+            first = load(dest / "restricted.json")
+            self.assertEqual(first["verdict"], ("pass", "fail", "incomplete")[code])
+            if not code:
+                self.assertEqual(load(dest / "batch.json")["passed"], 100)
 
 
 class Sdk(Cli):

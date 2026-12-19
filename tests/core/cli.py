@@ -195,6 +195,22 @@ class Inspect(Cli):
 
 
 class Transport(Cli):
+    def test_two_adapter_flags_and_reserved_outputs(self):
+        case = CASES / "noisy.json"
+        first, second = self.write("before.json", "first"), self.write("after.json", "second")
+        link = self.dir / "alias"
+        link.symlink_to(second)
+        pair = ("--baseline-adapter", first, "--candidate-adapter", link)
+        for flags in (pair[:2], pair[2:], pair + pair[:2], pair + ("--adapter", first),
+                      ("--adapter", first) + pair, ("--baseline-adapter", "", *pair[2:])):
+            err = self.invoke(2, "check", case, *flags, report=False)
+            self.assertIn("USAGE", err.stderr)
+        for flags in (("--out", first), ("--out", second), ("--small", second),
+                      ("--save-pair", self.dir)):
+            err = self.invoke(2, "check", case, *pair, *flags, report=False)
+            self.assertIn("OUTPUT_CONFLICT", err.stderr)
+        self.assertEqual((first.read_text(), second.read_text()), ("first", "second"))
+
     def test_output_preserves_special_files_and_replaces_regular_files_atomically(self):
         args = ("inspect", CASES / "pool-001.json", CASES / "recorded/before.json",
                 CASES / "recorded/after.json", "--out")

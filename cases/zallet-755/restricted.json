@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "zallet-755-restricted",
+  "context": "nu63-main-3500000",
+  "allowed": ["ironwood"],
+  "payment": { "to_pool": "ironwood", "zat": 100000000 },
+  "notes": [
+    { "id": 1, "pool": "ironwood", "zat": 60000000 },
+    { "id": 2, "pool": "sapling", "zat": 50000000 }
+  ]
+}
