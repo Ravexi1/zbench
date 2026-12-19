@@ -1,0 +1,99 @@
+[
+  {
+    "z_viewtransaction": {
+      "txid": "0da1cc621c55fdb2b099bc2091367b5e4b2bc8eb3f1f36ef454b50a01310a541",
+      "status": "mined",
+      "confirmations": 1,
+      "blockhash": "e4fb5f4f9be1f8a8bedfa83c1374520497a11e86a41938b9286acc309e874e3c",
+      "blockindex": 1,
+      "blocktime": 1296688645,
+      "version": 6,
+      "expiryheight": 284,
+      "fee": "0.00035000",
+      "spends": [
+        {
+          "pool": "sapling",
+          "spend": 0,
+          "txidPrev": "df0e2e568d24d3de0ea0ec2ecf4f5ea682332b7101de3d9fa6384268963aa922",
+          "outputPrev": 1,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "address": "uregtest1gg5hdc4h4z0vq6cnte6q32l658twy9w2a5z8n2a9y8u26cvjt7fdzgrhlze2dult56mu0nzyskzftaq8rmz47lwqxct2xln6xvnhw94g",
+          "value": "756.24505000",
+          "valueZat": 75624505000
+        },
+        {
+          "pool": "ironwood",
+          "action": 4,
+          "txidPrev": "a6220fb35c87d6f4ef2295b0a9e7a4eb3a0683435e2e4cf0448777200c6faabe",
+          "actionPrev": 0,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "address": "uregtest1nteq6e47r966ufjud3fqjthyfv0mkh9ee498586kk9adezxdg4rmmaaspjx32tqq6hyjc8l3uf4hef5z0fp24drf4g4aw9uu5yhhsvpz",
+          "value": "137.49880000",
+          "valueZat": 13749880000
+        }
+      ],
+      "outputs": [
+        {
+          "pool": "ironwood",
+          "action": 0,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 1,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 2,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 3,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 4,
+          "account_uuid": "84447d89-8050-44e7-b47e-5b71da8739b3",
+          "address": "uregtest15uj65fv4wj3720fuw779tktfkxjk9ew3vujtljyu6aw5jf3uutcdn8j4q2rj50fpj9qf9prpj28yjf85y2s95su3ds3r22dhssuurq3u",
+          "outgoing": false,
+          "walletInternal": false,
+          "value": "757.24505000",
+          "valueZat": 75724505000
+        }
+      ],
+      "accounts": {
+        "84447d89-8050-44e7-b47e-5b71da8739b3": {
+          "delta": "-0.00035000",
+          "deltaZat": -35000
+        }
+      }
+    }
+  },
+  {
+    "node bundles": {
+      "sapling_spends": 1,
+      "sapling_balance_zat": 75624505000,
+      "orchard_balance_zat": 0,
+      "ironwood_balance_zat": -75624470000
+    }
+  }
+]

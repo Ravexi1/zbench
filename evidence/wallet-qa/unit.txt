@@ -1,0 +1,24 @@
+## before, code at 102151d7fe
+tests::legacy_pool_source_spends_any_account_taddr_and_no_shielded_pool ... ok
+tests::shielded_source_permits_no_transparent_spending ... ok
+tests::transparent_change_permitted_exactly_when_transparent_funds_are_spendable ... ok
+tests::transparent_source_spends_only_that_address_and_no_shielded_pool ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 402 filtered out
+## after, code at 09ba188936
+tests::legacy_pool_source_spends_any_account_taddr_and_no_shielded_pool ... ok
+tests::sapling_source_spends_only_the_sapling_pool ... ok
+tests::shielded_source_permits_no_transparent_spending ... ok
+tests::transparent_change_permitted_exactly_when_transparent_funds_are_spendable ... ok
+tests::transparent_source_spends_only_that_address_and_no_shielded_pool ... ok
+tests::unified_source_spends_only_its_receivers_pools ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 402 filtered out
+## before-new-tests, code at 102151d7fe
+tests::legacy_pool_source_spends_any_account_taddr_and_no_shielded_pool ... ok
+tests::sapling_source_spends_only_the_sapling_pool ... FAILED
+tests::shielded_source_permits_no_transparent_spending ... ok
+tests::transparent_change_permitted_exactly_when_transparent_funds_are_spendable ... ok
+tests::transparent_source_spends_only_that_address_and_no_shielded_pool ... ok
+tests::unified_source_spends_only_its_receivers_pools ... FAILED
+  permits {Sapling, Orchard, Ironwood}, test expects {Orchard, Ironwood}
+  permits {Sapling, Orchard, Ironwood}, test expects {Sapling}
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 402 filtered out
