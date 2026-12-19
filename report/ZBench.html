@@ -393,12 +393,22 @@ meter::-moz-meter-bar {background:#cb503a}
         return "В reduction.case допустимо только удаление записей с сохранением порядка.";
       }
     }
-    if (report.verdict === "pass") {
-      var metrics = deriveDisplayMetrics(report);
-      if (!canShowPass(report.baseline, metrics.baselinePlan, metrics.shortfallZat, metrics.refusals.baseline) ||
-          !canShowPass(report.candidate, metrics.candidatePlan, metrics.shortfallZat, metrics.refusals.candidate)) {
-        return "Вердикт pass несовместим с ошибкой, некорректным планом или неоднозначным отказом.";
+    if (report.verdict === "incomplete") return null;
+
+    // The core names every excluded input of a plan it has checked. The page counts
+    // them from the findings, so a missing one would show a violation as allowed.
+    var metrics = deriveDisplayMetrics(report);
+    for (var plan of [metrics.baselinePlan, metrics.candidatePlan]) {
+      if (!plan || !plan.balancesMatch || !plan.paymentMatches) continue;
+      var excluded = plan.selectedNotes.filter(function (n) { return !metrics.allowedSet[n.pool]; });
+      if (excluded.map(function (n) { return n.id; }).join() !== plan.forbiddenIds.join()) {
+        return "Замечания FORBIDDEN_SOURCE не совпадают с выбранными записями из запрещённых пулов.";
       }
+    }
+    if (report.verdict === "pass" &&
+        (!canShowPass(report.baseline, metrics.baselinePlan, metrics.shortfallZat, metrics.refusals.baseline) ||
+         !canShowPass(report.candidate, metrics.candidatePlan, metrics.shortfallZat, metrics.refusals.candidate))) {
+      return "Вердикт pass несовместим с ошибкой, некорректным планом или неоднозначным отказом.";
     }
 
     return null;
