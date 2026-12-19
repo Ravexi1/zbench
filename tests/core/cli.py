@@ -1,6 +1,8 @@
 """A1, A2 and adapter fault tests. These work without Rust or a network."""
 from copy import deepcopy
 import json
+import os
+import stat
 import unittest
 
 from support import CASES, ROOT, Cli, lines, load
@@ -142,6 +144,46 @@ class Inspect(Cli):
         ambiguous["response"]["effective_allowed"].append("sapling")
         self.assert_finding(self.compare(2, ambiguous, ambiguous, "both"), "AMBIGUOUS_REFUSAL")
 
+    def test_contradictory_shortfall_is_invalid_even_for_an_underfunded_case(self):
+        for extra in (0, 1):
+            bad = deepcopy(self.a)
+            bad["response"].update(available_zat=90000000, required_zat=90000000 - extra)
+            r = self.compare(2, bad, self.b)
+            self.assert_finding(r, "INVALID_REFUSAL", "baseline")
+            self.assertFalse(r["analysis"]["new_regression"])
+
+    def test_fee_refusal_needs_independent_evidence(self):
+        pair = deepcopy(self.a)
+        c, r = pair["request"]["case"], pair["response"]
+        payment = c["payment"]["zat"]
+        c["notes"] = [dict(id=1, pool="ironwood", zat=payment + 10001)]
+        r.update(available_zat=payment + 10001, required_zat=payment + 15000)
+
+        def inspect(code, p):
+            return self.invoke(code, "inspect", self.write("case", p["request"]["case"]),
+                               self.write("a", p), self.write("b", p))
+
+        self.assertEqual(inspect(0, pair)["analysis"]["baseline"]["refusal_check"], "dust_change")
+        for key, value in (("available_zat", payment + 10000), ("required_zat", payment + 14999),
+                           ("sdk_version", "other"), ("source", "fixture"),
+                           ("effective_allowed", ["ironwood", "sapling"]),
+                           ("available_zat", None), ("required_zat", None)):
+            with self.subTest(key=key, value=value):
+                bad = deepcopy(pair)
+                if value is None:
+                    del bad["response"][key]
+                else:
+                    bad["response"][key] = value
+                self.assert_finding(inspect(2, bad), "AMBIGUOUS_REFUSAL")
+
+        # The reported total alone cannot prove which notes would be used.
+        c["notes"][0]["zat"] -= 1
+        c["notes"].append(dict(id=2, pool="ironwood", zat=1))
+        self.assert_finding(inspect(2, pair), "AMBIGUOUS_REFUSAL")
+        c["notes"].pop()
+        r["available_zat"] -= 1
+        self.assert_finding(inspect(2, pair), "AMBIGUOUS_REFUSAL")  # exact payment
+
     def test_fixture_never_looks_live(self):
         fixture = load(ROOT / "report" / "fixture-report.json")
         self.a["response"] = fixture["baseline"]
@@ -153,6 +195,69 @@ class Inspect(Cli):
 
 
 class Transport(Cli):
+    def test_output_preserves_special_files_and_replaces_regular_files_atomically(self):
+        args = ("inspect", CASES / "pool-001.json", CASES / "recorded/before.json",
+                CASES / "recorded/after.json", "--out")
+        target = self.write("target", "original")
+        link, broken, fifo = (self.dir / name for name in ("link", "broken", "fifo"))
+        link.symlink_to(target)
+        broken.symlink_to(self.dir / "absent")
+        os.mkfifo(fifo)
+        for path in (link, broken, fifo):
+            with self.subTest(path=path):
+                inode = path.lstat().st_ino
+                result = self.invoke(2, *args, path, report=False)
+                self.assertIn("WRITE_ERROR", result.stderr)
+                self.assertEqual(path.lstat().st_ino, inode)
+                self.assertFalse(list(self.dir.glob(path.name + ".*")))
+        self.assertTrue(stat.S_ISFIFO(fifo.lstat().st_mode))
+        self.assertEqual(os.readlink(link), str(target))
+        self.assertTrue(broken.is_symlink())
+        self.assertFalse(broken.exists())
+        with target.open() as old:
+            self.invoke(1, *args, target, report=False)
+            self.assertEqual(old.read(), "original")
+        self.assertEqual(load(target), load(CASES / "recorded/report.json"))
+        self.assertFalse(list(self.dir.glob("target.*")))
+
+    def test_recheck_output_if_adapter_creates_a_fifo(self):
+        adapter = self.write("adapter", "#!/bin/sh\ncat >/dev/null\nmkfifo result 2>/dev/null || :\necho '{}'\n")
+        adapter.chmod(0o700)
+        result = self.invoke(2, "check", CASES / "noisy.json", "--adapter", adapter,
+                             "--out", "result", report=False)
+        self.assertIn("WRITE_ERROR", result.stderr)
+        self.assertTrue(stat.S_ISFIFO((self.dir / "result").lstat().st_mode))
+        self.assertFalse(list(self.dir.glob("result.*")))
+
+    def test_unstable_replay_keeps_diagnostics_without_small_input(self):
+        # This single-note case needs no deletion trials. Only the first
+        # candidate request selects the forbidden note.
+        adapter = self.write("unstable", """#!/usr/bin/env python3
+import json, pathlib, sys
+q = json.load(sys.stdin)
+c, marker = q["case"], pathlib.Path("seen")
+r = dict(v=1, profile=q["profile"], request_id=q["request_id"], source="sdk",
+         sdk_version="test-double", effective_allowed=c["allowed"])
+if q["profile"] == "drop-setting" and not marker.exists():
+    marker.touch()
+    note = c["notes"][0]
+    r.update(status="planned", selected_ids=[note["id"]], payment=c["payment"],
+             change=[], fee_zat=note["zat"] - c["payment"]["zat"])
+else:
+    r.update(status="insufficient", reason="insufficient_funds")
+print(json.dumps(r))
+""")
+        adapter.chmod(0o700)
+        summary = self.invoke(2, "fuzz", "--seed", "42", "--start", "5", "--cases", "1",
+                              "--adapter", adapter)
+        folder = self.dir / summary["artifacts"] / "fuzz-42-5"
+        report = load(folder / "report.json")
+        self.assert_finding(report, "REPLAY_MISMATCH")
+        self.assertFalse(report["analysis"]["new_regression"])
+        self.assertEqual((summary["incomplete"], summary["verified_replays"]), (1, 0))
+        self.assertEqual(load(folder / "replay.json")["verdict"], "pass")
+        self.assertFalse((folder / "small.json").exists())
+
     def test_fuzz_range_and_command_boundaries(self):
         for args in [
             ["--cases", "0"], ["--cases", "1000001"], ["--threads", "0"], ["--threads", "33"],

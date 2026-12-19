@@ -228,8 +228,8 @@
     }
     if (report.verdict === "pass") {
       var metrics = deriveDisplayMetrics(report);
-      if (!canShowPass(report.baseline, metrics.baselinePlan, metrics.shortfallZat) ||
-          !canShowPass(report.candidate, metrics.candidatePlan, metrics.shortfallZat)) {
+      if (!canShowPass(report.baseline, metrics.baselinePlan, metrics.shortfallZat, metrics.refusals.baseline) ||
+          !canShowPass(report.candidate, metrics.candidatePlan, metrics.shortfallZat, metrics.refusals.candidate)) {
         return "Вердикт pass несовместим с ошибкой, некорректным планом или неоднозначным отказом.";
       }
     }
@@ -413,7 +413,7 @@
       var side = report[key];
       var plan = m[key + "Plan"];
       if (side.source !== "sdk" || (!plan && side.reason !== "insufficient_funds") ||
-          !canShowPass(side, plan, m.shortfallZat)) return null;
+          !canShowPass(side, plan, m.shortfallZat, m.refusals[key])) return null;
       var findings = m.findingsBySide[key].filter(function (f) { return f.code !== "POLICY_DRIFT"; });
       if (findings.length > 1 || (findings.length && findings[0].code !== "FORBIDDEN_SOURCE")) return null;
       var excluded = plan ? plan.selectedNotes.filter(function (n) { return !m.allowedSet[n.pool]; }) : [];
@@ -423,7 +423,8 @@
             !excluded.every(function (n) { return f.note_ids.includes(n.id) && f.pool === n.pool; }) ||
             f.amount_zat !== Number(plan.forbiddenSumZat)) return null;
       } else if (f) return null;
-      signature.push([side.profile, side.status, f ? f.pool : null]);
+      var refusal = m.refusals[key];
+      signature.push([side.profile, side.status, f ? f.pool : null, refusal ? refusal.refusal_check : null]);
     }
     return JSON.stringify(signature);
   }
@@ -473,9 +474,9 @@
     return JSON.stringify(canonicalValue(report.reduction.case), null, 2) + "\n";
   }
 
-  function canShowPass(side, plan, shortfall) {
+  function canShowPass(side, plan, shortfall, refusal) {
     if (plan) return plan.balancesMatch && plan.paymentMatches;
-    return side.status === "insufficient" && shortfall > 0n;
+    return side.status === "insufficient" && (shortfall > 0n || !!refusal);
   }
 
   function deriveDisplayMetrics(report) {
@@ -500,6 +501,28 @@
 
     var requestedZat = BigInt(c.payment.zat);
     var shortfallZat = requestedZat > allowedTotalZat ? requestedZat - allowedTotalZat : 0n;
+
+    // Require the core's decision and consistent amounts. SDK totals alone
+    // do not explain why an otherwise covered payment was refused.
+    function refusalEvidence(key) {
+      var side = report[key];
+      var evidence = report.analysis && report.analysis[key];
+      if (side.status !== "insufficient" || side.source !== "sdk" || side.reason !== "insufficient_funds" ||
+          !evidence || evidence.verdict !== "pass" || shortfallZat > 0n ||
+          side.sdk_version !== "0.25.0" || side.effective_allowed.length !== c.allowed.length ||
+          !side.effective_allowed.every(function (pool) { return allowedSet[pool]; }) ||
+          c.notes.filter(function (note) { return allowedSet[note.pool]; }).length !== 1 ||
+          side.available_zat !== Number(allowedTotalZat) || !isZat(side.required_zat) ||
+          !isZat(evidence.shortfall_zat) || evidence.shortfall_zat === 0 ||
+          side.required_zat - side.available_zat !== evidence.shortfall_zat ||
+          !isZat(evidence.policy_fee_zat) || !evidence.policy_fee_zat ||
+          !isZat(evidence.min_change_zat) || !evidence.min_change_zat) return null;
+      var cost = c.payment.zat + evidence.policy_fee_zat;
+      if (evidence.refusal_check === "fee_shortfall" && side.required_zat === cost) return evidence;
+      if (evidence.refusal_check === "dust_change" && side.available_zat > cost &&
+          side.required_zat === cost + evidence.min_change_zat) return evidence;
+      return null;
+    }
 
     var forbiddenBySide = {
       baseline: Object.create(null),
@@ -614,6 +637,7 @@
       totalBalanceZat: totalBalanceZat,
       requestedZat: requestedZat,
       shortfallZat: shortfallZat,
+      refusals: { baseline: refusalEvidence("baseline"), candidate: refusalEvidence("candidate") },
       forbiddenBySide: forbiddenBySide,
       findingsBySide: findingsBySide,
       forbiddenNotes: forbiddenNotes,
@@ -965,6 +989,7 @@
 
     function buildVariantColumn(side, sideKey, planSummary, report, m) {
       var unit = state.unit;
+      var refusal = m.refusals[sideKey];
       var sideFindings = m.findingsBySide[sideKey] || [];
       var hasForbidden = hasFindingCode(sideFindings, "FORBIDDEN_SOURCE");
       var hasDrift = hasFindingCode(sideFindings, "POLICY_DRIFT");
@@ -988,7 +1013,7 @@
       } else if (report.verdict === "incomplete") {
         statusClass = "status-incomplete";
         statusText = "Неполная проверка";
-      } else if (side.status === "insufficient" && canShowPass(side, planSummary, m.shortfallZat)) {
+      } else if (side.status === "insufficient" && canShowPass(side, planSummary, m.shortfallZat, refusal)) {
         statusClass = "status-pass";
         statusText = "Ожидаемый отказ";
       } else if (side.status === "planned") {
@@ -1040,6 +1065,11 @@
         reasonP.textContent = "Сумма входов не совпадает с суммой платежа, сдачи и комиссии.";
       } else if (planSummary && !planSummary.paymentMatches) {
         reasonP.textContent = "Пул или сумма платежа в плане отличаются от запроса.";
+      } else if (refusal && statusClass === "status-pass") {
+        reasonP.textContent = "Расчётная комиссия " + formatAmount(refusal.policy_fee_zat, unit) + ". " +
+          (refusal.refusal_check === "dust_change"
+            ? "До минимальной сдачи " + formatAmount(refusal.min_change_zat, unit)
+            : "На комиссию") + " не хватает " + formatAmount(refusal.shortfall_zat, unit) + ".";
       } else if (side.status === "insufficient" && statusClass === "status-pass") {
         reasonP.appendChild(el("strong", null, "Отказ корректен. "));
         reasonP.appendChild(
