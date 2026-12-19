@@ -19,7 +19,7 @@ Scenario example() {
                      {"notes", rows}});
 }
 
-Json response(const Json& request) {
+Json response(Variant, const Json& request) {
     const auto& notes = request.at("case").at("notes");
     const auto first = notes.front().at("id").get<std::size_t>();
     const bool candidate = request.at("profile") == "drop-setting";
@@ -43,7 +43,7 @@ Json response(const Json& request) {
 
 void budget_test() {
     int calls = 0;
-    Planner plan = [&](const Json& request) { ++calls; return response(request); };
+    Planner plan = [&](Variant variant, const Json& request) { ++calls; return response(variant, request); };
     Run run = check(example(), {}, plan);
     reduce(run, {}, plan);
     const auto& reduced = run.report.at("reduction");
@@ -56,7 +56,7 @@ void budget_test() {
 void failure_test() {
     Run run = check(example(), {}, response);
     expect(run.report.at("analysis").at("new_regression") == true, "missing initial regression");
-    reduce(run, {}, [](const Json&) -> Json { throw Problem("ADAPTER_EXIT", "Simulated exit"); });
+    reduce(run, {}, [](Variant, const Json&) -> Json { throw Problem("ADAPTER_EXIT", "Simulated exit"); });
     const auto& reduced = run.report.at("reduction");
     expect(exit_code(run.report) == 2, "adapter error credited as a violation");
     expect(run.report.at("findings").back().at("code") == "REDUCTION_ERROR", "missing reduction error");

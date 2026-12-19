@@ -25,6 +25,9 @@ constexpr auto help = R"(ZBench v1 | synthetic cases only
               [--baseline respect] [--candidate drop-setting] [--reduce-all]
               [--artifacts DIR] [--adapter PATH] [--timeout-ms 5000] [--out FILE]
 
+For check, bench and fuzz, replace --adapter PATH with both flags:
+  --baseline-adapter OLD --candidate-adapter NEW   (both profiles default to respect)
+Single-adapter defaults: baseline respect, candidate drop-setting (a simulated defect).
 Profiles: respect, drop-setting. Reports default to stdout. --small implies --reduce.
 Fuzz creates a fresh run directory under out/fuzz or --artifacts DIR.
 --start is a zero-based index. --reduce-all shrinks every confirmed policy failure.
@@ -42,7 +45,7 @@ struct Options {
     fs::path output, small, capture;
     fs::path artifacts = "out/fuzz";
     FuzzOptions fuzz;
-    fs::path adapter;
+    fs::path baseline_adapter, candidate_adapter;
     std::chrono::milliseconds timeout{5000};
     unsigned jobs = 4;
     unsigned repeat = 1;
@@ -71,7 +74,7 @@ Options parse(int argc, char** argv) {
     const auto& cmd = opts.command;
     if (cmd != "check" && cmd != "inspect" && cmd != "validate" && cmd != "bench" && cmd != "fuzz") usage();
     const char* target = std::getenv("CARGO_TARGET_DIR");
-    opts.adapter = fs::path(target && *target ? target : "adapters/zcash/target") /
+    opts.baseline_adapter = fs::path(target && *target ? target : "adapters/zcash/target") /
                    "release/zbench-zcash-adapter";
     std::set<std::string> seen;
     for (int i = 2; i < argc; ++i) {
@@ -103,7 +106,8 @@ Options parse(int argc, char** argv) {
             opts.shrink = true;
             opts.small = value;
         } else if (key == "--save-pair" && cmd == "check") opts.capture = value;
-        else if (key == "--adapter") opts.adapter = value;
+        else if (key == "--adapter" || key == "--baseline-adapter") opts.baseline_adapter = value;
+        else if (key == "--candidate-adapter") opts.candidate_adapter = value;
         else if (key == "--baseline" || key == "--candidate") {
             if (value != "respect" && value != "drop-setting") usage();
             (key == "--baseline" ? opts.profiles.baseline : opts.profiles.candidate) = value;
@@ -115,6 +119,13 @@ Options parse(int argc, char** argv) {
             else opts.timeout = std::chrono::milliseconds(n);
         } else usage();
     }
+    if (seen.contains("--baseline-adapter") || seen.contains("--candidate-adapter")) {
+        if (seen.contains("--adapter") || !seen.contains("--baseline-adapter") ||
+            !seen.contains("--candidate-adapter")) usage();
+        if (!seen.contains("--candidate")) opts.profiles.candidate = "respect";
+    } else {
+        opts.candidate_adapter = opts.baseline_adapter;
+    }
     if (cmd == "fuzz") {
         if (!opts.inputs.empty()) usage();
         validate(opts.fuzz);
@@ -122,7 +133,8 @@ Options parse(int argc, char** argv) {
 
     std::set<fs::path> paths;
     for (const auto& path : opts.inputs) paths.insert(fs::weakly_canonical(fs::absolute(path)));
-    paths.insert(fs::weakly_canonical(fs::absolute(opts.adapter)));
+    paths.insert(fs::weakly_canonical(fs::absolute(opts.baseline_adapter)));
+    paths.insert(fs::weakly_canonical(fs::absolute(opts.candidate_adapter)));
     auto reserve = [&](const fs::path& path) {
         if (path.empty()) return;
         if (!regular_or_missing(path))
@@ -225,8 +237,9 @@ int run_fuzz(const Options& opts, const Planner& planner) {
 }
 
 int run(const Options& opts) {
-    const Planner planner = [&](const Json& request) {
-        return invoke(opts.adapter.string(), request, opts.timeout);
+    const Planner planner = [&](Variant variant, const Json& request) {
+        const auto& path = variant == Variant::baseline ? opts.baseline_adapter : opts.candidate_adapter;
+        return invoke(path.string(), request, opts.timeout);
     };
     if (opts.command == "fuzz") return run_fuzz(opts, planner);
     if (opts.command == "bench") {

@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Deliberately faulty caller for synthetic demos only. Requires ZBENCH_SDK."""
+import json
+import os
+import subprocess
+import sys
+
+# Simulate a wallet losing the user's restriction before planning. The engine
+# keeps the original intent. The SDK produces the response without any edits.
+request = json.loads(sys.stdin.buffer.readline())
+request["case"]["allowed"] = ["ironwood", "sapling"]
+result = subprocess.run([os.environ["ZBENCH_SDK"]], input=json.dumps(request).encode() + b"\n")
+sys.exit(result.returncode)

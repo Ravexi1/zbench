@@ -61,7 +61,10 @@ struct Profiles {
     std::string candidate = "drop-setting";
 };
 
-using Planner = std::function<Json(const Json& request)>;
+// The two executables may implement the same profile. Keep their identities
+// independent of both the wire profile and request ID, including during replay.
+enum class Variant { baseline, candidate };
+using Planner = std::function<Json(Variant, const Json& request)>;
 struct Run {
     Json report;
     Json before;
