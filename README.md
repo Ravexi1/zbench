@@ -11,9 +11,10 @@ Both versions can plan the same payment. One uses Sapling as requested. The othe
 | What to try | What you can verify |
 | --- | --- |
 | [A payment that looks cheaper](cases/fuzz-42-55/) | The fee drops from 20,000 to 10,000 zat. Both plans balance, but only the baseline respects the user's choice. |
+| [The change in Zallet #756](evidence/zallet-755/) | Seven intermediate tests found the exact source change in 100 Git revisions. Five more found the merge on the main line. Recheck all 100 or inspect the ten SDK reports. |
 | [A regression inspired by Zallet #755](cases/zallet-755/) | A restricted source must refuse 1 ZEC. With the same balance and both pools permitted, the payment succeeds. |
 | [Two runs of 10,000 cases](evidence/weekend/) | An intentional policy loss triggers 4,320 failures. Restoring the setting leaves zero. Both runs have zero incomplete comparisons. |
-| [A pull request check for wallet teams](examples/github-actions/) | Compare separately built adapters on a base revision and proposed merge. |
+| [A pull request check for wallet teams](examples/github-actions/) | Use the [composite action](action.yml) to compare adapters from the base and proposed merge. |
 
 | Для команды | Что открыть |
 | --- | --- |
@@ -62,6 +63,22 @@ cmake --build build --parallel 3
 For a C++-only build, skip Cargo and omit `-DZBENCH_TEST_ADAPTER` in a fresh build directory. The recorded comparison and the core tests still work. Use `--adapter PATH` for a custom executable location. Use an absolute path for a custom `CARGO_TARGET_DIR`.
 
 ## 5. Running the Project
+
+### Reproduce a historical change in Zallet
+
+Run from the repository root after the standard build, with Git 2.29+ and a fresh output directory.
+
+```bash
+python3 tools/zallet/replay.py --verify-all --out out/history
+```
+
+ZBench asks Git to bisect the full history and the first-parent chain of a fixed range. It checks the original `spend_policy_for` function on one pinned SDK with synthetic inputs. The expected results are [7a5defe](https://github.com/zcash/zallet/commit/7a5defe7210115e1ea1833189add725993a48e19) and [09ba188](https://github.com/zcash/zallet/commit/09ba1889368188bae553a306784dfe088ea53506). See the [ten reports and offline instructions](evidence/zallet-755/) for the exact scope, prerequisites and a local-clone option. This test isolates one function. It does not run the complete historical wallet.
+
+For wallet projects with a [build hook](examples/github-actions/), one step enables the same C++ checker in a Linux pull request job.
+
+```yaml
+- uses: Ravexi1/zbench@4a8534b8e4019d8e64b712318c178914c9ca3d86
+```
 
 ### Compare actual wallet builds
 
@@ -135,7 +152,7 @@ These counts describe a deliberate caller error on targeted synthetic inputs. Op
 
 ## 6. Testing
 
-Run from the repository root. A full build registers `reducer`, `fuzz`, `core` and `sdk` in CTest. The SDK suite requires the real executable. It checks specific verdicts, sides and note IDs, compares the ordered issue logs from one and four threads and regenerates the saved example.
+Run from the repository root. A full build registers `reducer`, `fuzz`, `core` and `sdk` in CTest. With Git 2.29+ the `history` suite tests the search against local fixture commits. The SDK suite requires the real executable. It checks specific verdicts, sides and note IDs, compares the ordered issue logs from one and four threads and regenerates the saved example.
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -148,10 +165,10 @@ The first acceptance test is a 1 ZEC payment with only 0.90 ZEC in the permitted
 
 ## 7. Project Limitations
 
-The experiment deliberately changes a caller setting in a test adapter. The SDK honored both settings in the recorded runs. The check concerns the wallet's promise to its user. It cannot certify anonymity, identify real users or establish that any deployed wallet is affected.
+The 10,000-case experiment deliberately changes a caller setting in a test adapter. The SDK honored both settings in the recorded runs. The check concerns the wallet's promise to its user. It cannot certify anonymity, identify real users or establish that any deployed wallet is affected.
 
-**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, and generated the C++20 core, CLI, synthetic scenario generator, test cases and integration checks for Ravexi1. The recorded examples use the pinned Rust adapter. The commands above regenerate the reports. During Build Weekend, Codex assisted with the two-adapter runner, historical policy model, portable bilingual viewer, workflow template, fee tests and documentation. [Dependency licenses, inspiration and reproducibility](evidence/weekend/) are documented separately. The team is responsible for review and the final submission.
+**Prior work and AI use.** Before Build Weekend, the team prepared the design with ChatGPT and built the initial viewer and [SDK experiment](evidence/c1/README.md). Codex reviewed both pull requests, fixed import and adapter errors, and generated the C++20 core, CLI, synthetic scenario generator, test cases and integration checks for Ravexi1. The recorded examples use the pinned Rust adapter. The commands above regenerate the reports. During Build Weekend, Codex assisted with the two-adapter runner, historical policy model, portable bilingual viewer, workflow template, fee tests, SDK replay, Git history search, composite action and documentation. [Dependency licenses, inspiration and reproducibility](evidence/weekend/) are documented separately. The team is responsible for review and the final submission.
 
 ## 8. Demo
 
-The [recording plan](docs/DEMO.md) covers a 2 min 40 s walkthrough. Video and tested release links will be added after implementation. The target is a local tool with an offline report.
+Download the [offline viewer](report/ZBench.html), open the [before](evidence/zallet-755/reports/small-before.json) and [after](evidence/zallet-755/reports/small-after.json) reports and follow the [recording plan](docs/DEMO.md). The team will add the final video link after recording.
