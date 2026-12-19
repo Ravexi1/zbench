@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ZBench demo: an offline report viewer for wallet policy checks on synthetic data.">
+  <meta name="color-scheme" content="dark">
+  <title>ZBench · Interactive demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-copy="skip">Skip to content</a>
+  <header class="mast page">
+    <a class="brand" href="./" aria-label="ZBench"><span aria-hidden="true">Z</span> ZBench</a>
+    <nav class="locale" aria-label="Language" data-label="langLabel">
+      <button type="button" lang="en" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" lang="ru" data-lang="ru" aria-pressed="false">RU</button>
+    </nav>
+  </header>
+  <main id="main" class="page">
+    <section class="hero" aria-labelledby="heading">
+      <div>
+        <p class="eyebrow" data-copy="eyebrow">Developer tools / Offline report</p>
+        <h1 id="heading" data-copy="heading">A successful plan can still break a rule.</h1>
+        <p class="lead" data-copy="lead">ZBench makes wallet input policies visible. Explore the evidence in a self-contained report and compare how the same synthetic test data behaves before and after a fix.</p>
+        <div class="actions">
+          <a class="button primary" href="./ZBench.html" data-copy="open">Open the demo</a>
+          <a class="button" href="./ZBench.html" download="ZBench.html" data-copy="download">Download HTML</a>
+        </div>
+        <p class="detail" data-copy="offline">One file. No account or network needed to view it offline.</p>
+      </div>
+      <aside class="signal" aria-labelledby="signal-heading">
+        <p class="eyebrow" data-copy="signalLabel">Report at a glance</p>
+        <h2 id="signal-heading" data-copy="signalHeading">Look beyond the result.</h2>
+        <div class="check"><span class="lamp violation" aria-hidden="true"></span><p><strong data-copy="before">Before the fix</strong><br><span data-copy="beforeText">A plan was built, but the selected input policy was not respected.</span></p></div>
+        <div class="check"><span class="lamp" aria-hidden="true"></span><p><strong data-copy="after">After the fix</strong><br><span data-copy="afterText">The plan follows the selected input policy.</span></p></div>
+        <p class="fine" data-copy="signalNote">Illustrative summary of the report, not a live wallet operation.</p>
+      </aside>
+    </section>
+    <section class="evidence" aria-labelledby="evidence-heading">
+      <p class="eyebrow" data-copy="evidenceLabel">Evidence</p>
+      <h2 id="evidence-heading" data-copy="evidenceHeading">What the demo does and does not show</h2>
+      <p class="scope" data-copy="scope">The function-level comparison uses a real SDK and synthetic inputs. The simulated setting-loss run is separate. This page does not claim a full historical wallet run or send funds.</p>
+      <ul class="link-list">
+        <li><a href="https://github.com/Ravexi1/zbench/pull/12" data-copy="viewerPR">Viewer and review status</a></li>
+        <li><a href="https://github.com/Ravexi1/zbench/actions/runs/50470827960" data-copy="ci">Automated checks</a></li>
+        <li><a href="https://github.com/Ravexi1/zbench/issues/13" data-copy="history">Fix history (verification pending)</a></li>
+        <li><a href="https://github.com/Ravexi1/zbench/issues/15" data-copy="tracking">Demo release checklist</a></li>
+      </ul>
+    </section>
+    <noscript><p class="scope">JavaScript is only needed to switch the language on this page. The demo and download links still work.</p></noscript>
+  </main>
+  <footer class="page footer"><a href="https://github.com/Ravexi1/zbench" data-copy="repo">View source on GitHub</a><span>ZBench</span></footer>
+</body>
+</html>
