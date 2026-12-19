@@ -59,3 +59,23 @@ jobs:
 
       - name: Run the demo
         run: bash tests/sdk/demo.sh build/zbench "$ADAPTER"
+
+      - name: Confirm both Zallet history searches and ten SDK reports
+        run: python3 tools/zallet/replay.py --verify-all
+
+      - name: Test the composite action with identical adapters
+        id: compare
+        uses: ./
+        with:
+          baseline-adapter: ${{ env.ADAPTER }}
+          candidate-adapter: ${{ env.ADAPTER }}
+
+      - name: Verify the action's outputs
+        env:
+          VERDICT: ${{ steps.compare.outputs.verdict }}
+          CODE: ${{ steps.compare.outputs.exit-code }}
+          REPORTS: ${{ steps.compare.outputs.report-dir }}
+        run: |
+          test "$VERDICT" = pass
+          test "$CODE" = 0
+          test -s "$REPORTS/batch.json"
