@@ -188,6 +188,33 @@ test("T8: identify violations on either side or both without double-counting not
   assert.match(app.forbiddenSummary(app.deriveDisplayMetrics(report)), /базовый/);
 });
 
+test("a report cannot hide an excluded input by dropping or changing its finding", () => {
+  const saved = JSON.parse(fs.readFileSync(path.join(reportDir, "..", "cases", "fuzz-42-55", "replay.json"), "utf8"));
+  assert.equal(app.validateReportShape(saved), null);
+
+  const pass = structuredClone(saved);
+  pass.verdict = "pass";
+  pass.findings = [];
+  pass.analysis.candidate.verdict = "pass";
+  assert.match(app.validateReportShape(pass), /запрещённ/);
+
+  // Erasing one side of a double violation would present an old defect as a new one.
+  const both = structuredClone(saved);
+  const forbidden = both.findings.find(f => f.code === "FORBIDDEN_SOURCE");
+  both.baseline = { ...both.candidate, request_id: both.baseline.request_id };
+  assert.match(app.validateReportShape(both), /запрещённ/);
+  both.findings.push({ ...forbidden, side: "baseline" });
+  assert.equal(app.validateReportShape(both), null);
+
+  // A permitted input must not be reported as excluded either.
+  const blamed = structuredClone(saved);
+  blamed.case.allowed = ["ironwood", "sapling"];
+  assert.match(app.validateReportShape(blamed), /запрещённ/);
+
+  // An interrupted check has no complete findings to compare with.
+  assert.equal(app.validateReportShape({ ...pass, verdict: "incomplete" }), null);
+});
+
 test("B3: switching original/reduced updates both columns and exports exact small.json on fuzz-42-55", () => {
   const fuzz55Path = path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "report.json");
   const smallPath = path.resolve(__dirname, "..", "..", "cases", "fuzz-42-55", "small.json");
