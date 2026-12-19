@@ -41,3 +41,24 @@ h2{font-size:clamp(1.48rem,3vw,2.38rem);line-height:1.14;letter-spacing:-.025em;
 @media(max-width:22rem){.actions .button{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
 
+
+/* Motion guides the eye to the controls and the comparison; the layout stays fixed. */
+@media (prefers-reduced-motion:no-preference){
+  .hero>div{animation:intro-settle 340ms cubic-bezier(.22,.61,.36,1) both}
+  .signal{animation:intro-settle 420ms cubic-bezier(.22,.61,.36,1) 65ms both}
+  .signal .check{animation:result-settle 290ms ease-out 155ms both}
+  .signal .check+.check{animation-delay:225ms}
+  .button,.locale button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,transform 150ms ease}
+  .button:active,.locale button:active{transform:translateY(1px)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .button:hover:not(:active){transform:translateY(-2px)}
+}
+@keyframes intro-settle{
+  from{opacity:.82;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+@keyframes result-settle{
+  from{opacity:.85;transform:translateX(-4px)}
+  to{opacity:1;transform:none}
+}
