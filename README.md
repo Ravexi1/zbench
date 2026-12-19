@@ -49,7 +49,7 @@ Only synthetic notes are in scope. The adapter stops at a proposed payment. No s
 
 ## 4. Installation
 
-Use Linux or WSL, a C++20 compiler, CMake 3.20+, Python 3.9+ for tests and [rustup](https://rustup.rs) for live comparisons. Tested on Debian 13 with GCC 14, CMake 3.31, Python 3.12, Rust 1.100.1 and Node 24. On Ubuntu the build packages are `build-essential cmake python3`. CMake uses an installed [nlohmann/json](https://github.com/nlohmann/json/tree/v3.12.0) 3.11+ (MIT) or downloads 3.12.0 with a pinned SHA-256. Cargo uses the checked-in lockfile. After setup, checks and the viewer work offline.
+Use Linux or WSL, a C++20 compiler, CMake 3.20+, Python 3.9+ for tests, [Node](https://nodejs.org) for the viewer tests and [rustup](https://rustup.rs) for live comparisons. Tested on Debian 13 with GCC 14, CMake 3.31, Python 3.12, Rust 1.100.1 and Node 24. On Ubuntu the build packages are `build-essential cmake python3`. CMake uses an installed [nlohmann/json](https://github.com/nlohmann/json/tree/v3.12.0) 3.11+ (MIT) or downloads 3.12.0 with a pinned SHA-256. Cargo uses the checked-in lockfile. After setup, checks and the viewer work offline.
 
 From the repository root in Bash, build both modules and register the live tests.
 
@@ -91,6 +91,7 @@ build/zbench fuzz --baseline-adapter ./wallet-v1 --candidate-adapter ./wallet-v2
 For a runnable example without a separate wallet project, use the bundled adapter and a deliberately faulty [caller](examples/legacy-policy). Both receive the same profile. Only the second caller drops the restriction before invoking the SDK. The first command after setup should exit 1, the next two should pass.
 
 ```bash
+adapter="${CARGO_TARGET_DIR:-$PWD/adapters/zcash/target}/release/zbench-zcash-adapter"
 export ZBENCH_SDK="$adapter"
 pair=(--baseline-adapter "$adapter" --candidate-adapter ./examples/legacy-policy)
 build/zbench check cases/fuzz-42-55/small.json "${pair[@]}" --out out/before.json
@@ -155,6 +156,7 @@ These counts describe a deliberate caller error on targeted synthetic inputs. Op
 Run from the repository root. A full build registers `reducer`, `fuzz`, `core` and `sdk` in CTest. With Git 2.29+ the `history` suite tests the search against local fixture commits. The SDK suite requires the real executable. It checks specific verdicts, sides and note IDs, compares the ordered issue logs from one and four threads and regenerates the saved example.
 
 ```bash
+adapter="${CARGO_TARGET_DIR:-$PWD/adapters/zcash/target}/release/zbench-zcash-adapter"
 ctest --test-dir build --output-on-failure
 node --test tests/report/report.test.cjs tests/core/viewer.test.cjs
 bash tests/sdk/demo.sh build/zbench "$adapter"

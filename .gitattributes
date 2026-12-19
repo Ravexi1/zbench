@@ -1,0 +1,2 @@
+# WSL cannot run scripts checked out with Windows line endings, and some checks compare files byte for byte.
+* text=auto eol=lf
