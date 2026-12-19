@@ -1,0 +1,105 @@
+[
+  {
+    "z_sendmany error": {
+      "code": -4,
+      "message": "Failed to propose transaction: Insufficient balance (have 13749880000, need 75724515000 including fee)"
+    }
+  },
+  {
+    "z_viewtransaction": {
+      "txid": "49d45e3a8bee6aea10d44e308bf0a95502c34895280032045a62d7170f2f9d77",
+      "status": "mined",
+      "confirmations": 1,
+      "blockhash": "4e05ed53e32c866a7479ed7fc7e6c2971e262c4d686ad5d96ff6c90f9fd19732",
+      "blockindex": 1,
+      "blocktime": 1296688645,
+      "version": 6,
+      "expiryheight": 284,
+      "fee": "0.00035000",
+      "spends": [
+        {
+          "pool": "sapling",
+          "spend": 0,
+          "txidPrev": "6748f66fbe3237af6db9b93a73ecca21719508f76411b66d0c2ce642334fc4f5",
+          "outputPrev": 1,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "address": "uregtest1te9f95pj9jey7r9ruju4qnxadx7pacrgjc7f66yafvwfe2tjdpfffj2mvv02gfegtl6w0kkzm6px8f9u3kwf268uknzrrxhm8vdrw6ec",
+          "value": "756.24505000",
+          "valueZat": 75624505000
+        },
+        {
+          "pool": "ironwood",
+          "action": 1,
+          "txidPrev": "1bfb91fa6affbfb6906695712aea25f35819a869c22b7a8abf874e2b0069bc66",
+          "actionPrev": 0,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "address": "uregtest1f8rz0qe4ukdy6zwygphwm0ks35wnapkzsuzkw59txyuahpslcs9xglhm2h30h0cl589jj2ex2uzwjx6ps2l9g7w98wjefzw2q5yzta4u",
+          "value": "137.49880000",
+          "valueZat": 13749880000
+        }
+      ],
+      "outputs": [
+        {
+          "pool": "ironwood",
+          "action": 0,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 1,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 2,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        },
+        {
+          "pool": "ironwood",
+          "action": 3,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "address": "uregtest1fk388dse30st5m3k4gg2w77tdvrf2je8n06yazj8c5z0xhxmj523mtmmcl2zvwaxr7eujldnaasyyw7nsqag0eykkhm5u3mwjcrld7ak",
+          "outgoing": false,
+          "walletInternal": false,
+          "value": "757.24505000",
+          "valueZat": 75724505000
+        },
+        {
+          "pool": "ironwood",
+          "action": 4,
+          "account_uuid": "66afb5ff-e2f4-48b1-9645-1d412419d375",
+          "outgoing": false,
+          "walletInternal": true,
+          "value": "34.12461250",
+          "valueZat": 3412461250
+        }
+      ],
+      "accounts": {
+        "66afb5ff-e2f4-48b1-9645-1d412419d375": {
+          "delta": "-0.00035000",
+          "deltaZat": -35000
+        }
+      }
+    }
+  },
+  {
+    "node bundles": {
+      "sapling_spends": 1,
+      "sapling_balance_zat": 75624505000,
+      "orchard_balance_zat": 0,
+      "ironwood_balance_zat": -75624470000
+    }
+  }
+]

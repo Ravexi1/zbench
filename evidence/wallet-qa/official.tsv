@@ -1,0 +1,4 @@
+before	before-193	0	All Ironwood cross-pool tests passed!
+before	after-193	0	All Ironwood cross-pool tests passed!
+after	before-193	1	Unexpected exception caught during testing: Failed to propose transaction: Insufficient balance (have 6874910000, need 83224490000 including fee)
+after	after-193	0	All Ironwood cross-pool tests passed!
