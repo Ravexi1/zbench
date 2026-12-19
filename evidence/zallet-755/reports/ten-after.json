@@ -1,0 +1,146 @@
+{
+  "analysis": {
+    "allowed_zat": 72359013,
+    "balance_zat": 241623448,
+    "baseline": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 23193694,
+      "net_zat": {
+        "ironwood": -23173694,
+        "sapling": 23193694
+      },
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 23193694,
+      "net_zat": {
+        "ironwood": -23173694,
+        "sapling": 23193694
+      },
+      "verdict": "pass"
+    },
+    "new_regression": false
+  },
+  "baseline": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 3335759
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "profile": "respect",
+    "request_id": "fuzz-42-55-a",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 3335759
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "profile": "respect",
+    "request_id": "fuzz-42-55-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "sapling"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "fuzz-42-55",
+    "notes": [
+      {
+        "id": 4,
+        "pool": "ironwood",
+        "zat": 37096125
+      },
+      {
+        "id": 8,
+        "pool": "ironwood",
+        "zat": 28153023
+      },
+      {
+        "id": 2,
+        "pool": "ironwood",
+        "zat": 12224313
+      },
+      {
+        "id": 6,
+        "pool": "ironwood",
+        "zat": 19450950
+      },
+      {
+        "id": 1,
+        "pool": "sapling",
+        "zat": 23193694
+      },
+      {
+        "id": 9,
+        "pool": "ironwood",
+        "zat": 24802049
+      },
+      {
+        "id": 5,
+        "pool": "sapling",
+        "zat": 28917788
+      },
+      {
+        "id": 3,
+        "pool": "sapling",
+        "zat": 4382230
+      },
+      {
+        "id": 10,
+        "pool": "ironwood",
+        "zat": 47537975
+      },
+      {
+        "id": 7,
+        "pool": "sapling",
+        "zat": 15865301
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "v": 1
+  },
+  "findings": [],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "pass"
+}

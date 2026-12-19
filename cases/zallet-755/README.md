@@ -2,6 +2,8 @@
 
 [Zallet #755](https://github.com/zcash/zallet/issues/755) described a caller mapping a shielded source to a policy that allowed all shielded pools. [The upstream fix](https://github.com/zcash/zallet/pull/756) derives that policy from the receivers in the source address. An Orchard receiver allows Orchard and Ironwood. Adding a Sapling receiver allows Sapling too. The corresponding [integration test change](https://github.com/zcash/integration-tests/pull/193) explains when a previously successful cross-pool payment should fail.
 
+**Want to check the original function?** The [historical replay](../../evidence/zallet-755/) uses the actual function from Git on both sides of the upstream merge, including the two cases below. Its two history searches and ten saved SDK reports are independent of the simulated caller used here.
+
 ZBench models just that choice using two synthetic notes. The v1 adapter has no Orchard notes, so the Orchard receiver's policy projects to Ironwood on this balance. The amounts and IDs below are our own. This replay runs the pinned SDK through two callers. It does not build historical Zallet binaries, parse addresses, call RPCs or assert a new bug in Zallet or librustzcash.
 
 | Request for 1 ZEC | Allowed balance | Correct caller | Deliberately broad caller |

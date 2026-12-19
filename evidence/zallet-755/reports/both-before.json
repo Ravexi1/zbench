@@ -1,0 +1,111 @@
+{
+  "analysis": {
+    "allowed_zat": 110000000,
+    "balance_zat": 110000000,
+    "baseline": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 110000000,
+      "net_zat": {
+        "ironwood": -49980000,
+        "sapling": 50000000
+      },
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 110000000,
+      "net_zat": {
+        "ironwood": -49980000,
+        "sapling": 50000000
+      },
+      "verdict": "pass"
+    },
+    "new_regression": false
+  },
+  "baseline": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 9980000
+      }
+    ],
+    "effective_allowed": [
+      "ironwood",
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "zallet-755-both-a",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      2,
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 9980000
+      }
+    ],
+    "effective_allowed": [
+      "ironwood",
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "zallet-755-both-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      2,
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "ironwood",
+      "sapling"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "zallet-755-both",
+    "notes": [
+      {
+        "id": 1,
+        "pool": "ironwood",
+        "zat": 60000000
+      },
+      {
+        "id": 2,
+        "pool": "sapling",
+        "zat": 50000000
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "v": 1
+  },
+  "findings": [],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "pass"
+}

@@ -1,0 +1,215 @@
+{
+  "case": "cases/fuzz-42-55/small.json",
+  "first_parent": {
+    "candidates": 34,
+    "first_fixed": "09ba1889368188bae553a306784dfe088ea53506",
+    "midpoints": 5,
+    "parent": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+    "probes": [
+      {
+        "commit": "a7d1bde31f146a303eb773e7285e48cbcd38d04f",
+        "result": "broken"
+      },
+      {
+        "commit": "f904040613d6b2c3f24ab58cfef1b555bf68e918",
+        "result": "fixed"
+      },
+      {
+        "commit": "aa90da8e52bff8bd5f8ae2a6c849d2f271dd5744",
+        "result": "broken"
+      },
+      {
+        "commit": "a60ade389000d49efd088567fe1ea37b30d41c10",
+        "result": "fixed"
+      },
+      {
+        "commit": "c081e98324bf1bf59f124c96d85e3ac9aa00df59",
+        "result": "fixed"
+      },
+      {
+        "commit": "09ba1889368188bae553a306784dfe088ea53506",
+        "result": "fixed"
+      },
+      {
+        "commit": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+        "result": "broken"
+      },
+      {
+        "commit": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+        "result": "broken"
+      },
+      {
+        "commit": "09ba1889368188bae553a306784dfe088ea53506",
+        "result": "fixed"
+      }
+    ]
+  },
+  "function_sha256": {
+    "merge": "a9b7d029818cbbc326ff138360435b5a243798b620383deadb5c090b4204c86d",
+    "parent": "fec96e0655cdb49c2c495033704b224d421e2cf2034ecc6efb00f088daeab180",
+    "patch": "a9b7d029818cbbc326ff138360435b5a243798b620383deadb5c090b4204c86d"
+  },
+  "graph": {
+    "candidates": 100,
+    "first_fixed": "7a5defe7210115e1ea1833189add725993a48e19",
+    "midpoints": 7,
+    "parent": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+    "probes": [
+      {
+        "commit": "a7d1bde31f146a303eb773e7285e48cbcd38d04f",
+        "result": "broken"
+      },
+      {
+        "commit": "f904040613d6b2c3f24ab58cfef1b555bf68e918",
+        "result": "fixed"
+      },
+      {
+        "commit": "1e4d75e3a8820aa8f7739a75c7d137bea9959eb0",
+        "result": "broken"
+      },
+      {
+        "commit": "a60ade389000d49efd088567fe1ea37b30d41c10",
+        "result": "fixed"
+      },
+      {
+        "commit": "59f9a1d417a50d18dd102217bf195c85676bf61a",
+        "result": "fixed"
+      },
+      {
+        "commit": "09ba1889368188bae553a306784dfe088ea53506",
+        "result": "fixed"
+      },
+      {
+        "commit": "aa90da8e52bff8bd5f8ae2a6c849d2f271dd5744",
+        "result": "broken"
+      },
+      {
+        "commit": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+        "result": "broken"
+      },
+      {
+        "commit": "7a5defe7210115e1ea1833189add725993a48e19",
+        "result": "fixed"
+      },
+      {
+        "commit": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0",
+        "result": "broken"
+      },
+      {
+        "commit": "7a5defe7210115e1ea1833189add725993a48e19",
+        "result": "fixed"
+      }
+    ]
+  },
+  "path": "zallet-core/src/components/json_rpc/payments.rs",
+  "range_end": "f904040613d6b2c3f24ab58cfef1b555bf68e918",
+  "range_start": "a7d1bde31f146a303eb773e7285e48cbcd38d04f",
+  "repo": "https://github.com/zcash/zallet.git",
+  "scope": "spend_policy_for on SDK 0.25.0",
+  "sweep": {
+    "broken": 59,
+    "fixed": 41,
+    "observations": {
+      "045a0ddd85bbed4c6598384662d86733365896de": "broken",
+      "04a188c61c5bde86f6124b0874262ad857ac5322": "fixed",
+      "06f87fdf0680f10e16acfbdabbb6d721ca52d948": "broken",
+      "09ba1889368188bae553a306784dfe088ea53506": "fixed",
+      "102151d7febb0354e0fbed4c85e66fb7cdccd4f0": "broken",
+      "1236fd69d1243e1d1c5d2dd5bfa927dfa16bfae4": "fixed",
+      "123afde9f2a4c15e75125b4f6da461b6ce57397a": "fixed",
+      "172d83547d3cd54fd1ac914244d38af264129f65": "fixed",
+      "1e4d75e3a8820aa8f7739a75c7d137bea9959eb0": "broken",
+      "1ff26abbf5b4aa402ca2fc381c348ac98fb7b1b5": "broken",
+      "2001b2be980f2138fb4cc913d441716d571e20c5": "broken",
+      "200627b2eefa955c2059ae3a1c4c3272122a17e8": "fixed",
+      "228483ec5fe154872eea94091238e0e70a86b86f": "broken",
+      "25c83d7746d3c485d61d6f1b17e8ea695befecba": "fixed",
+      "27f93fd562aa34a86f077c111409cc337475b879": "broken",
+      "299d36eebd2c6fa7a7c9f8a0d31ac9aa12ae96e7": "broken",
+      "2b840399402dba7c69ff4c3064d2d95ece8cb487": "broken",
+      "2ce53d6cf44015d4cb7fa8205158b3ef0d5dc473": "broken",
+      "2e7e7abca0f648907472c4bb2d1a29b690a1f269": "broken",
+      "341059f0431a0921f7b4934a4373910db010a5dc": "fixed",
+      "3527efe2a0c404e7eba54d27854e1be2a7433211": "fixed",
+      "35480ec4846c3cf0fe887c968e95d5e20ba3cea2": "fixed",
+      "3aad33f4eb40fdc86ea5d84818b26d2ae9049327": "fixed",
+      "44e6e0cca7bf45b9c882e435ebf5394421f839fb": "fixed",
+      "45029083979f4fb1a34d9ba76cb760357d2a54cd": "broken",
+      "452224bb0931d9db3f46f49b9286931efc956d35": "broken",
+      "4821948894bc98a491e0ae16e767c007b4c8edc3": "fixed",
+      "4869afe6bba6303072194fe848bdf9fcce18865c": "fixed",
+      "4ca0c8ff7b2974b7250f55474ee6c2035ff475fa": "fixed",
+      "4d49579d842d467c5c4362fb484edd27245ecf6f": "broken",
+      "4f038a216f46e34136be48968bb211be365a0c2d": "broken",
+      "542cfcb260444b05734ccdd3f1db4888431f93a2": "fixed",
+      "583de84c573c8d471293f2121db16c4db886ff3b": "broken",
+      "59f9a1d417a50d18dd102217bf195c85676bf61a": "fixed",
+      "5aa0ef3e84af94b153f8cce198f721766859808f": "broken",
+      "5c9b82947b2945b8514d15b51ae76dd9f1a04f23": "fixed",
+      "5e391d87b11a4852939f4de45bc8fc83ff6d5d0f": "broken",
+      "62dc811a437e7465dc42df9bf260a07a2d7d010e": "fixed",
+      "67abf3033662b1b0f042bb82342adc9c2dd0d330": "broken",
+      "67b6af45e626ef5569b9b5011f2e00a41ee0e506": "fixed",
+      "6ad85a54e141de76b25391e12b4c8557c41ce533": "fixed",
+      "6c9d0909d9ecef9815612c69320f31d58034ebef": "broken",
+      "763b55d01dc39cda2b28091e88eebae992d0fb25": "broken",
+      "77c9d604d0c3badf08c1471503594957be01e658": "broken",
+      "786001409dc7ceaa2b93c32cdabd9249b6952106": "fixed",
+      "7a5defe7210115e1ea1833189add725993a48e19": "fixed",
+      "7ad00b2115cd5d48ed00f08789dd915804e64377": "fixed",
+      "7df3e8849a9fafdac3d26d038f771de07ee0fc35": "broken",
+      "81a786f518abf4f86e6cf7ab18775a2a109fc266": "broken",
+      "861b7329311ca394fe1e6882da3e77e333732d64": "broken",
+      "86ce4e193063f0363fadbd1c4f521de667159fc5": "broken",
+      "87eb559a77a1460dbed9a703b873e32ff79fc511": "fixed",
+      "87f44b3c8c31678616efcb4489b082617e546e0d": "broken",
+      "8e6759266040bf5e468e8a185508ab865a4b1d2d": "broken",
+      "932608113b71f422d6bf65a4b6104448114c01c2": "fixed",
+      "987382f67e622915228686e9f956c6a9c9a7514c": "fixed",
+      "9a7a6c6063a6d0e1d875c55ad31bd84a978d8598": "broken",
+      "9aae388a7658440c741d032219c883d4f69f945f": "broken",
+      "9aaf4a942627989bc7ebdc53f61525cbab59c868": "broken",
+      "9ab30bb783b0892b2c2cf4f7bc2563210a728e1a": "fixed",
+      "a1887b8b3bad66ca3d18d3ff855d636214036624": "broken",
+      "a4b72b18bd6f4422b2a5522b0f15758cf6ca5fcc": "broken",
+      "a5136f9e01d22e39b4740dbe3a5970b2679638c9": "broken",
+      "a60121414b763f2eb4217555d4a0f8539b737757": "broken",
+      "a60ade389000d49efd088567fe1ea37b30d41c10": "fixed",
+      "a7f93cf4addc6e9103fdb2f8ae8ad7925283e407": "broken",
+      "aa90da8e52bff8bd5f8ae2a6c849d2f271dd5744": "broken",
+      "ab73a772de633bb15432fdaff97a310b22bec6cd": "fixed",
+      "b037a5dce858fd0586a0c1f80b1c6ca4f10be5a7": "broken",
+      "b0b716b703d28a52ca8348e19a3d1c1390d8f388": "broken",
+      "b0cdb14c91ba26725a5d7f4ee646651a623ae5e0": "broken",
+      "b0d4f9c282d8af5b72e09048ebc508388b9234f7": "broken",
+      "b5073fd5b86cd2233b36290a4f1dfc2a8126fea3": "broken",
+      "b59a8eb32ecdadefaef09869dd43f676513027ff": "broken",
+      "b758198101bd315cca7328d991e6b4f5e5812cd1": "broken",
+      "b85fafb43e913ca580512c1ea831856def122547": "fixed",
+      "b9b59f0649c86221f3fcd95030e3136dc6b8fc4f": "fixed",
+      "c081e98324bf1bf59f124c96d85e3ac9aa00df59": "fixed",
+      "c14b38e24b27a5b65e4c5331d5bbd6bb3f61ae2f": "broken",
+      "c475133152d4537868a4552199fc475b210f19fd": "fixed",
+      "c4ebff79d5674135b9cd679e3725e57ac7b155e8": "fixed",
+      "c8c23d5a7ef0bbc433d1e3d22deefce0d9026d36": "broken",
+      "cbae9963305b676d117a75b5b6de83dc772b7439": "broken",
+      "cd9765d33198ac2ba0089e533cfa796c1567ae40": "fixed",
+      "d057a1adb91f5ca52c288284d9d70377c57020aa": "broken",
+      "d888d00e9caffa673d82327695ecc4004d128088": "broken",
+      "dd686705cec9b56881c1f9568a216339737f646d": "fixed",
+      "df9e50280c962b9c16a4bb84b95fcb3fbff42b7f": "broken",
+      "e410a63deb25d242515778e5bb0e725ae0da1e6f": "broken",
+      "e41f98afdb0ecc2608f34b38c754ecd5ac45e77d": "fixed",
+      "e4b6059317d417c58ef037216178d3399fe90ebf": "broken",
+      "e668b025c850d5410f1f3ec854686b433692005d": "broken",
+      "e84e34df411ef818063e7a564f3e0cd689700252": "fixed",
+      "eb530e23055fae0757050e00de2360216ff14be9": "broken",
+      "ecb4db1d75580a05e0bce66708ac930c46353af0": "broken",
+      "f3c787064d5375bb0a5d22ff61b9ec4d68a1ae02": "broken",
+      "f7127e7248d6e272af32557f8e76b273315c6e49": "broken",
+      "f904040613d6b2c3f24ab58cfef1b555bf68e918": "fixed",
+      "f9b0a2212f0dbfbc4208b530f5a234e1a8f00ed8": "broken",
+      "fa03a9e81fab4d5d250cf39609a55c468391f473": "fixed"
+    }
+  }
+}

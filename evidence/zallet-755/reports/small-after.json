@@ -1,0 +1,106 @@
+{
+  "analysis": {
+    "allowed_zat": 23193694,
+    "balance_zat": 60289819,
+    "baseline": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 23193694,
+      "net_zat": {
+        "ironwood": -23173694,
+        "sapling": 23193694
+      },
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 23193694,
+      "net_zat": {
+        "ironwood": -23173694,
+        "sapling": 23193694
+      },
+      "verdict": "pass"
+    },
+    "new_regression": false
+  },
+  "baseline": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 3335759
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "profile": "respect",
+    "request_id": "fuzz-42-55-a",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 3335759
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "profile": "respect",
+    "request_id": "fuzz-42-55-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "sapling"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "fuzz-42-55",
+    "notes": [
+      {
+        "id": 4,
+        "pool": "ironwood",
+        "zat": 37096125
+      },
+      {
+        "id": 1,
+        "pool": "sapling",
+        "zat": 23193694
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 19837935
+    },
+    "v": 1
+  },
+  "findings": [],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "pass"
+}

@@ -1,4 +1,4 @@
-# Демо ZBench за полторы минуты
+# Демо ZBench за две минуты
 
 Откройте скачанный [ZBench.html](../report/ZBench.html) без сети. По умолчанию виден сокращённый случай на английском. Сначала покажите, почему тест обычного успешного платежа пропустил бы ошибку. Условия эксперимента должны оставаться понятны при просмотре без звука.
 
@@ -8,9 +8,15 @@
 | 12–24 с | Выбранный Ironwood #4 и правило пользователя | The cheaper plan uses a pool the user excluded. ZBench catches the mismatch between the request and the actual inputs. |
 | 24–36 с | Original → Reduced, сохранить small.json | We ran the real Zcash planner on synthetic notes and simulated a lost setting in the caller. Ten notes shrink to two. |
 | 36–49 с | Повторить выгруженный пример в CLI, включить After fix | Both programs get the same input. Restore the setting and the payment still works, this time using Sapling. |
-| 49–66 с | Zallet #755, единицы ZEC. До и после, затем Positive control | This model follows a historical Zallet issue. Only 0.6 ZEC is eligible for a one ZEC payment. Both builds should refuse. Allow both pools and the payment goes through. |
-| 66–80 с | 10,000 checks, переключить обе серии | With the simulated defect, we found 4,320 failures. With the fix, the same 10,000 cases pass. |
-| 80–95 с | Пример для GitHub Actions и финальная ссылка | Compare two wallet adapters on every pull request. Planning only. No funds moved. |
+| 49–68 с | Поиск по истории, затем два отчёта small из [запуска](../evidence/zallet-755/) | We ran the original Zallet selection function on a pinned Zcash SDK. Seven intermediate tests located the patch among 100 commits. Checking all 100 confirmed the result. |
+| 68–79 с | Показать 7a5defe и 09ba188, подписи Patch и Merge | The first commit changed the code. A second search found where the fix reached the main branch. |
+| 79–95 с | Zallet #755, до и после, затем Positive control | Only 0.6 ZEC is eligible for a one ZEC payment. The corrected function refuses it. Allow both pools and the payment goes through. |
+| 95–107 с | 10,000 checks, переключить обе серии | In a separate simulation we deliberately dropped a setting. We saw 4,320 failures. Restoring it brought that to zero. |
+| 107–120 с | [Строка uses](../examples/github-actions/zbench.yml), итог проверки и ссылка на проект | With an adapter build hook in place, one workflow step checks the next pull request. Planning only. No funds moved. |
+
+## Данные для экрана с историей
+
+Запустите `python3 tools/zallet/replay.py --verify-all --out out/recording` после сборки. Для монтажа возьмите [trace.json](../evidence/zallet-755/trace.json). Поля `graph.first_fixed` и `first_parent.first_fixed` содержат хеши правки и слияния. В `probes` первые две записи проверяют границы диапазона, последние две подтверждают переход. Промежуточные проверки лежат между ними. Откройте [small-before.json](../evidence/zallet-755/reports/small-before.json) и [small-after.json](../evidence/zallet-755/reports/small-after.json) через **Open JSON** и **Compare JSON**. Подпишите кадр «Функция из Zallet · SDK 0.25.0 · синтетические данные». Полная сборка кошелька учитывается отдельно после проверки Арманом.
 
 ## Точный повтор из браузера
 
