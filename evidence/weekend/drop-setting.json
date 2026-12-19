@@ -1,0 +1,125 @@
+{
+  "baseline": "respect",
+  "candidate": "drop-setting",
+  "distinct_signatures": 10,
+  "examples": [
+    {
+      "attempts": 11,
+      "family": "ironwood-gap",
+      "id": "fuzz-42-0",
+      "index": 0,
+      "notes": 4,
+      "original_notes": 7
+    },
+    {
+      "attempts": 10,
+      "family": "sapling-gap",
+      "id": "fuzz-42-1",
+      "index": 1,
+      "notes": 4,
+      "original_notes": 6
+    },
+    {
+      "attempts": 0,
+      "family": "fee-edge",
+      "id": "fuzz-42-5",
+      "index": 5,
+      "notes": 1,
+      "original_notes": 1
+    },
+    {
+      "attempts": 5,
+      "family": "one-zat",
+      "id": "fuzz-42-14",
+      "index": 14,
+      "notes": 2,
+      "original_notes": 3
+    },
+    {
+      "attempts": 9,
+      "family": "mixed",
+      "id": "fuzz-42-23",
+      "index": 23,
+      "notes": 4,
+      "original_notes": 5
+    },
+    {
+      "attempts": 7,
+      "family": "one-zat",
+      "id": "fuzz-42-46",
+      "index": 46,
+      "notes": 2,
+      "original_notes": 5
+    },
+    {
+      "attempts": 12,
+      "family": "mixed",
+      "id": "fuzz-42-55",
+      "index": 55,
+      "notes": 2,
+      "original_notes": 10
+    },
+    {
+      "attempts": 1,
+      "family": "mixed",
+      "id": "fuzz-42-103",
+      "index": 103,
+      "notes": 1,
+      "original_notes": 2
+    },
+    {
+      "attempts": 10,
+      "family": "mixed",
+      "id": "fuzz-42-207",
+      "index": 207,
+      "notes": 4,
+      "original_notes": 6
+    },
+    {
+      "attempts": 0,
+      "family": "fee-edge",
+      "id": "fuzz-42-237",
+      "index": 237,
+      "notes": 1,
+      "original_notes": 1
+    }
+  ],
+  "failed": 4320,
+  "families": {
+    "both-funded": 1250,
+    "fee-edge": 1250,
+    "funded": 1250,
+    "ironwood-gap": 1250,
+    "mixed": 1250,
+    "one-zat": 1250,
+    "overdrawn": 1250,
+    "sapling-gap": 1250
+  },
+  "finding_counts": {
+    "FORBIDDEN_SOURCE": 4320,
+    "POLICY_DRIFT": 7918
+  },
+  "generator": "synthetic-v1",
+  "incomplete": 0,
+  "new_regressions": 4320,
+  "passed": 5680,
+  "policy_violations": 4320,
+  "reduce_all": false,
+  "requested": 10000,
+  "seed": 42,
+  "smallest": {
+    "attempts": 0,
+    "family": "fee-edge",
+    "id": "fuzz-42-5",
+    "index": 5,
+    "notes": 1,
+    "original_notes": 1
+  },
+  "start": 0,
+  "stopped_early": false,
+  "tested": 10000,
+  "threads": 8,
+  "v": 1,
+  "verdict": "fail",
+  "verified_replays": 10
+}

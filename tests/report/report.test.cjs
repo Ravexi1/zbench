@@ -422,3 +422,43 @@ test("offline static audit: zero network URLs, zero external fonts, zero fetch/i
     assert.doesNotMatch(withoutSvgNs, /\.innerHTML\s*=/i, `${name} must not use innerHTML`);
   }
 });
+
+test("portable demo contains matched, recorded SDK pairs and reproducible batch evidence", () => {
+  const html = fs.readFileSync(path.join(reportDir, "ZBench.html"), "utf8");
+  assert.doesNotMatch(html, /<script[^>]+src\s*=|<link\b|\bfetch\s*\(|XMLHttpRequest|\.innerHTML\s*=/i);
+  assert.match(html, /connect-src 'none'/);
+  const data = JSON.parse(html.match(/<script type="application\/json" id="recordings">([^<]+)<\/script>/)[1]);
+  for (const key of ["hidden", "zallet", "control"]) {
+    const entry = data[key];
+    assert.deepEqual(entry.before.case, entry.after.case);
+    assert.deepEqual(entry.before.baseline, entry.after.baseline);
+    assert.equal(entry.before.verdict, key === "control" ? "pass" : "fail");
+    assert.equal(entry.after.verdict, "pass");
+    for (const doc of Object.values(entry)) {
+      assert.equal(app.validateReportShape(doc), null);
+      assert.equal(doc.mode, "recorded");
+      for (const side of [doc.baseline, doc.candidate]) {
+        assert.equal(side.source, "sdk");
+        assert.equal(side.profile, "respect");
+        assert.equal(side.sdk_version, "0.25.0");
+      }
+    }
+  }
+  const { before, replay, fixedReplay } = data.hidden;
+  assert.deepEqual(JSON.parse(app.serializeSmallCase(before)), replay.case);
+  assert.deepEqual(replay.case, fixedReplay.case);
+  assert.deepEqual(replay.candidate.selected_ids, [4]);
+  assert.deepEqual(fixedReplay.candidate.selected_ids, [1]);
+  assert.equal(data.zallet.after.candidate.status, "insufficient");
+  assert.equal(data.control.after.candidate.status, "planned");
+  assert.deepEqual(data.control.before.case.notes, data.zallet.before.case.notes);
+  assert.deepEqual(data.control.before.case.payment, data.zallet.before.case.payment);
+  for (const doc of Object.values(data.batch)) {
+    assert.equal(app.validateFuzzSummaryShape(doc), null);
+    assert.equal(doc.incomplete, 0);
+    assert.equal(doc.tested, 10000);
+    assert.equal(doc.seed, 42);
+  }
+  assert.equal(data.batch.before.new_regressions, 4320);
+  assert.equal(data.batch.after.new_regressions, 0);
+});

@@ -50,6 +50,18 @@ pub(crate) fn propose(case: &Case, profile: Profile) -> (Vec<Pool>, Outcome) {
         .filter(|pool| policy.permits_shielded(sdk_pool(*pool)))
         .collect();
 
+    let outcome = match select(case, &policy) {
+        Ok(proposal) => read_plan(&proposal).unwrap_or_else(|reason| Outcome::Unsupported {
+            reason: reason.to_owned(),
+        }),
+        Err(outcome) => outcome,
+    };
+    (effective_allowed, outcome)
+}
+
+// Keep the original SDK proposal available for the pinned fee tests, without
+// adding SDK-specific bundle metadata to the v1 transport.
+fn select(case: &Case, policy: &SpendPolicy) -> Result<Proposal<FeeRule, u32>, Outcome> {
     let notes: Vec<_> = case
         .notes
         .iter()
@@ -67,37 +79,34 @@ pub(crate) fn propose(case: &Case, profile: Profile) -> (Vec<Pool>, Outcome) {
         DustOutputPolicy::default(),
     );
 
-    let result = GreedyInputSelector::new().propose_transaction(
-        &PARAMS,
-        &FixedNotes::new(&notes),
-        TargetHeight::from(TARGET_HEIGHT),
-        BlockHeight::from_u32(TARGET_HEIGHT - 1),
-        &PoolMigrationParams::new(BlockSpacing::UNIFORM, AnchorRetentionInterval::ZIP_318),
-        ConfirmationsPolicy::default(),
-        ACCOUNT,
-        request,
-        &change_strategy,
-        &policy,
-        None,
-    );
-
-    let outcome = match result {
-        Ok(proposal) => read_plan(&proposal).unwrap_or_else(|reason| Outcome::Unsupported {
-            reason: reason.to_owned(),
-        }),
-        Err(InputSelectorError::InsufficientFunds {
-            available,
-            required,
-        }) => Outcome::Insufficient {
-            reason: "insufficient_funds",
-            available_zat: available.into_u64(),
-            required_zat: required.into_u64(),
-        },
-        Err(other) => Outcome::Error {
-            reason: format!("{other:?}"),
-        },
-    };
-    (effective_allowed, outcome)
+    GreedyInputSelector::new()
+        .propose_transaction(
+            &PARAMS,
+            &FixedNotes::new(&notes),
+            TargetHeight::from(TARGET_HEIGHT),
+            BlockHeight::from_u32(TARGET_HEIGHT - 1),
+            &PoolMigrationParams::new(BlockSpacing::UNIFORM, AnchorRetentionInterval::ZIP_318),
+            ConfirmationsPolicy::default(),
+            ACCOUNT,
+            request,
+            &change_strategy,
+            policy,
+            None,
+        )
+        .map_err(|err| match err {
+            InputSelectorError::InsufficientFunds {
+                available,
+                required,
+                ..
+            } => Outcome::Insufficient {
+                reason: "insufficient_funds",
+                available_zat: available.into_u64(),
+                required_zat: required.into_u64(),
+            },
+            other => Outcome::Error {
+                reason: format!("{other:?}"),
+            },
+        })
 }
 
 /// Copies the plan out of the SDK's proposal. Anything contract v1 cannot describe is refused
@@ -176,5 +185,61 @@ fn contract_pool(pool: PoolType) -> Result<Pool, &'static str> {
         PoolType::IRONWOOD => Ok(Pool::Ironwood),
         PoolType::SAPLING => Ok(Pool::Sapling),
         _ => Err("the plan uses a pool contract v1 does not cover"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orchard::bundle::BundleVersion;
+
+    // This calculation is limited to the single-step, shielded examples below.
+    // Derive the fee from the actual proposal, independently of its quoted fee.
+    #[test]
+    fn zip317_checked_against_padded_proposals() {
+        let sample = include_str!("../../../cases/fuzz-42-55/small.json");
+        let funded = include_str!("../../../cases/funded.json");
+        for (input, policy, expected_sapling, expected_ironwood) in [
+            (
+                sample,
+                SpendPolicy::shielded_pools([ShieldedPool::Sapling]),
+                2,
+                2,
+            ),
+            (sample, SpendPolicy::default(), 0, 2),
+            (
+                funded,
+                SpendPolicy::shielded_pools([ShieldedPool::Ironwood]),
+                0,
+                2,
+            ),
+        ] {
+            let case: Case = serde_json::from_str(input).unwrap();
+            let proposal = select(&case, &policy).unwrap();
+            let step = proposal.steps().first();
+            assert!(step.transparent_inputs().is_empty() && step.prior_step_inputs().is_empty());
+            assert!(!step.involves(PoolType::ORCHARD));
+            assert!(!step.involves(PoolType::TRANSPARENT));
+            let dummy = step
+                .balance()
+                .dummy_outputs()
+                .expect("padded output counts");
+            assert_eq!(dummy.orchard(), 0);
+            let sapling_outputs = step.output_count_in_pool(PoolType::SAPLING)
+                + step.change_count_in_pool(PoolType::SAPLING)
+                + dummy.sapling();
+            let sapling = step
+                .input_count_in_pool(PoolType::SAPLING)
+                .max(sapling_outputs);
+            let ironwood = step
+                .ironwood_action_count(step.ironwood_bundle_padding(), BundleVersion::ironwood_v3())
+                .unwrap();
+            assert_eq!((sapling, ironwood), (expected_sapling, expected_ironwood));
+            let expected = 5_000 * (sapling + ironwood).max(2) as u64;
+            let Outcome::Planned { fee_zat, .. } = read_plan(&proposal).unwrap() else {
+                panic!("expected a successful payment plan");
+            };
+            assert_eq!(fee_zat, expected);
+        }
     }
 }

@@ -47,3 +47,6 @@ expect "a funded payment is still allowed" 0 "pass" "planned planned" \
 expect "a missing adapter is an error, not a pass" 2 \
   "incomplete baseline/ADAPTER_START candidate/ADAPTER_START" "error error" \
   cases/pool-001.json --adapter "$out/missing"
+
+# CI also catches a stale self-contained build, including its recorded examples.
+python3 tools/build_demo.py "$zbench" "$adapter" --check
