@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 248" width="960" height="248" role="img" aria-labelledby="title description">
+  <title id="title">ZBench case 55. One payment, two input choices.</title>
+  <desc id="description">Both proposals pay 19,837,935 zat. Only Sapling is allowed. Before the fix, Ironwood note 4 cuts the fee to 10,000 zat but violates the rule. After the fix, Sapling note 1 pays a 20,000 zat fee and passes.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #f6faf7 }
+    .label { font-size: 16px; font-weight: 700; letter-spacing: 1.65px; fill: #a8c7bd }
+    .value { font-size: 22px; font-weight: 600 }
+    .note { font-size: 28px; font-weight: 700; letter-spacing: -.6px }
+    .amount { font: 21px "SFMono-Regular", Consolas, "Liberation Mono", monospace; text-anchor: end }
+    .status { font-size: 21px; font-weight: 700; letter-spacing: 1px }
+  </style>
+  <rect width="960" height="248" rx="16" fill="#102e2a"/>
+  <rect x="29" y="22" width="112" height="34" rx="7" fill="#ffcf59"/>
+  <text x="85" y="45" class="label" text-anchor="middle" style="fill:#102e2a">CASE 55</text>
+  <text x="166" y="46" class="value">Pay 19,837,935 zat</text>
+  <text x="927" y="46" text-anchor="end" class="value">Sapling inputs only</text>
+  <path d="M30 76H930 M30 158H930" stroke="#37534e"/>
+  <text x="32" y="125" class="label">BEFORE FIX</text>
+  <text x="32" y="207" class="label">AFTER FIX</text>
+  <text x="186" y="127" class="note">Ironwood #4</text>
+  <text x="186" y="209" class="note">Sapling #1</text>
+  <g fill="#304f49">
+    <rect x="421" y="112" width="164" height="12" rx="6"/>
+    <rect x="421" y="194" width="164" height="12" rx="6"/>
+  </g>
+  <g fill="#ffcf59">
+    <rect x="421" y="112" width="82" height="12" rx="6"/>
+    <rect x="421" y="194" width="164" height="12" rx="6"/>
+  </g>
+  <text x="782" y="125" class="amount">10,000 zat fee</text>
+  <text x="782" y="207" class="amount">20,000 zat fee</text>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5">
+    <path d="M830 111l14 14m0-14-14 14" stroke="#ffab93"/>
+    <path d="M828 200l7 7 13-15" stroke="#78e2b7"/>
+  </g>
+  <text x="861" y="126" class="status" style="fill:#ffab93">FAIL</text>
+  <text x="861" y="208" class="status" style="fill:#78e2b7">PASS</text>
+</svg>
