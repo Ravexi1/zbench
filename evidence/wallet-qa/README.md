@@ -52,23 +52,30 @@ All five programs built from clean checkouts with their own lockfiles and toolch
 
 ## How to reproduce
 
-You need x86-64 Linux or WSL, [rustup](https://rustup.rs), about 15 GB of disk and an hour and a half. On Ubuntu 26.04:
+### Check the saved results offline
+
+From the repository root, run `python3 tests/wallet-qa/test_evidence.py`. The same check runs in CTest as `wallet_evidence`. It verifies the ten cases, the two raw RPC recordings, the official test matrix and the unit test controls. This check reads committed files only. CI does not start a wallet or sign transactions.
+
+### Repeat the full historical run
+
+This separate experiment signs transactions with throwaway keys inside a private regtest network. It needs x86-64 Linux or WSL with unprivileged user and network namespaces, [rustup](https://rustup.rs), about 15 GB of disk and an hour and a half. On Ubuntu 26.04, install the prerequisites with
 
 ```bash
-sudo apt-get install -y --no-install-recommends build-essential git clang llvm-dev libclang-dev protobuf-compiler pkg-config python3-toml
+sudo apt-get install -y --no-install-recommends build-essential git clang llvm-dev libclang-dev protobuf-compiler pkg-config python3-toml iproute2 util-linux diffutils
 ```
 
-From the repository root, with any empty directory as `work`:
+Run these commands from the repository root with an empty work directory.
 
 ```bash
 work=~/zbench-wallet-qa
-bash tests/wallet-qa/build.sh "$work"
-bash tests/wallet-qa/unit.sh "$work" out/wallet-qa
+bash tests/wallet-qa/build.sh "$work" &&
+bash tests/wallet-qa/unit.sh "$work" out/wallet-qa &&
 bash tests/wallet-qa/run.sh "$work" out/wallet-qa
-for file in results.jsonl official.tsv unit.txt; do diff evidence/wallet-qa/$file out/wallet-qa/$file && echo "$file same"; done
 ```
 
-Only the build needs the internet. Every payment runs in a network namespace that has nothing but loopback. Keys, addresses and transaction IDs are new each time, so `results.jsonl` leaves them out.
+Setup needs internet access to fetch dependencies and repositories. On its first invocation, `run.sh` fetches the integration test harness. Every payment runs in a network namespace with only the loopback interface. Keys, addresses and transaction IDs are new each time, so `results.jsonl` leaves them out.
+
+The scripts compare `unit.txt`, `official.tsv` and `results.jsonl` with the recorded files here. They exit with an error on differences, including a missing case or a different reason for a refusal. Two new unit tests must fail on the old code. Only the old official integration test must fail on the fixed wallet, as shown above. See `out/wallet-qa/log/` for details.
 
 ## What this does not prove
 
@@ -82,4 +89,4 @@ Only the build needs the internet. Every payment runs in a network namespace tha
 
 > We built the complete Zallet wallet before and after its fix for issue #755 and ran both on a private test chain: asked for more than its Orchard-only address could cover, the old wallet also spent a Sapling note, and the fixed wallet refused.
 
-**AI use.** Claude Code wrote the scripts and this report and did the work. The run was made on Arman's computer. No human review yet.
+**AI use.** Claude Code prepared the original scripts and report and ran the full experiment on Arman's computer. OpenAI Codex added the offline checks and tightened error handling during [review of PR #21](https://github.com/Ravexi1/zbench/pull/21).

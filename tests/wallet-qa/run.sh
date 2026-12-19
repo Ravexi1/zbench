@@ -11,8 +11,10 @@ harness_base=054f21c33ed7c935248999c54b084451c314b5d5
 official=qa/rpc-tests/wallet_ironwood_crosspool.py
 
 here=$(cd "$(dirname "$0")" && pwd)
+reference=$(realpath "$here/../../evidence/wallet-qa")
 work=$(realpath "${1:?usage: run.sh WORK_DIR OUT_DIR}")
 out=$(realpath -m "${2:?usage: run.sh WORK_DIR OUT_DIR}")
+[[ $out != "$reference" ]] || { echo "Use a separate output directory" >&2; exit 2; }
 mkdir -p "$out/raw" "$out/log"
 : > "$out/results.jsonl"
 : > "$out/official.tsv"
@@ -20,13 +22,15 @@ mkdir -p "$out/raw" "$out/log"
 [[ -d $work/integration-tests/.git ]] || git clone --quiet "$harness_url" "$work/integration-tests"
 cd "$work/integration-tests"
 git -c advice.detachedHead=false checkout --quiet --detach "$harness"
+git diff --quiet HEAD -- || { echo "Modified integration test checkout" >&2; exit 1; }
 git show "$harness_base:$official" > "$out/official-before-193.py"
 cp "$official" "$out/official-after-193.py"
 
 # What really runs. There is no separate indexer: zallet-zebra reads the node's state.
 for program in node/zebrad before/zallet before/zallet-zebra after/zallet after/zallet-zebra; do
-  printf '%s\t%s\t%s\n' "$program" "$("$work/bin/$program" --version)" \
-    "$(sha256sum "$work/bin/$program" | cut -d' ' -f1)"
+  version=$("$work/bin/$program" --version)
+  checksum=$(sha256sum "$work/bin/$program" | cut -d' ' -f1)
+  printf '%s\t%s\t%s\n' "$program" "$version" "$checksum"
 done > "$out/programs.tsv"
 
 # The harness finds its configuration relative to the current directory.
@@ -56,3 +60,8 @@ for wallet in before after; do
     tail -1 "$out/results.jsonl"
   done
 done
+
+# One official test fails by design. Require its precise diagnostic and all
+# ten recorded outcomes, including the successful controls after both refusals.
+diff -u "$reference/official.tsv" "$out/official.tsv"
+diff -u "$reference/results.jsonl" "$out/results.jsonl"

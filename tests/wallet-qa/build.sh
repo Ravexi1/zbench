@@ -22,6 +22,10 @@ build() { # COMPONENT LOCKFILE BINARY CARGO_ARGS...
   local name=$1 lock=$2 binary=$3 start=$SECONDS status=ok sum=- changed
   shift 3
   changed=$(git status --porcelain | wc -l)
+  if ((changed)); then
+    echo "$name: expected a clean checkout in $PWD" >&2
+    return 1
+  fi
   echo "== $name: cargo $*" >&2
   CARGO_INCREMENTAL=0 cargo "$@" || status=failed
   [[ $status == ok ]] && sum=$(sha256sum "$binary" | cut -d' ' -f1)
@@ -62,7 +66,8 @@ main() {
   mkdir -p "$out"
   [[ -f $out/builds.tsv ]] || printf 'binary\tcommit\tchanged_files\tcompiler\tlockfile_sha256\tcommand\tseconds\tstatus\tbinary_sha256\n' > "$out/builds.tsv"
   # zebra-rpc clones and builds another Zallet when this variable is set.
-  unset ZALLET
+  # Keep these builds in the checkout-specific target directories copied below.
+  unset ZALLET CARGO_TARGET_DIR
   (($#)) || set -- before after node
   local part
   for part; do

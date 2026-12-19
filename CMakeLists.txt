@@ -40,6 +40,8 @@ if(BUILD_TESTING)
   target_link_libraries(zbench_fuzz_test PRIVATE zbench_core)
   add_test(NAME fuzz COMMAND zbench_fuzz_test)
   find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME wallet_evidence COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/wallet-qa/test_evidence.py)
   add_test(NAME core COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/cli.py $<TARGET_FILE:zbench>)
   set(ZBENCH_TEST_ADAPTER "" CACHE FILEPATH "Run the live SDK tests with this built adapter")
