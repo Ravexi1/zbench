@@ -1,5 +1,6 @@
 /build*/
 /cmake-build-*/
 /out/
+/small.json
 /.idea/
 __pycache__/

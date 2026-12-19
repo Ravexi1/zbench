@@ -15,8 +15,8 @@ Use Git 2.29+ and the [standard build](../../README.md#4-installation). Run from
 
 ```bash
 (cd adapters/zcash && cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')")
-python3 tools/zallet/replay.py --verify-all --out out/history
-diff -r evidence/zallet-755/reports out/history/reports
+python3 tools/zallet/replay.py --verify-all --out out/zallet-755
+diff -r evidence/zallet-755/reports out/zallet-755/reports
 ```
 
 By default the tool clones [Zallet](https://github.com/zcash/zallet) into a temporary directory. To keep the entire run offline, give it an existing complete clone with `--repo /path/to/zallet`. It creates a private bare copy and runs `git bisect --no-checkout` there. No branches, working files or bisect state in the original checkout are changed. Omit `--verify-all` for just the two searches, boundary checks and report comparison. Choose a new output directory for every run. Exit 0 confirms the expected before and after evidence. Missing tools, unreviewed source, an incomplete comparison or a mismatch stop the replay with exit 2.

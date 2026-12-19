@@ -10,7 +10,7 @@
 | 36–49 с | Повторить выгруженный пример в CLI, включить After fix | Both programs get the same input. Restore the setting and the payment still works, this time using Sapling. |
 | 49–68 с | Поиск по истории, затем два отчёта small из [запуска](../evidence/zallet-755/) | We ran the original Zallet selection function on a pinned Zcash SDK. Seven intermediate tests located the patch among 100 commits. Checking all 100 confirmed the result. |
 | 68–79 с | Показать 7a5defe и 09ba188, подписи Patch и Merge | The first commit changed the code. A second search found where the fix reached the main branch. |
-| 79–95 с | Zallet #755, до и после, затем Positive control | Only 0.6 ZEC is eligible for a one ZEC payment. The corrected function refuses it. Allow both pools and the payment goes through. |
+| 79–95 с | Модель Zallet #755, до и после, затем Positive control | Only 0.6 ZEC is eligible for a one ZEC payment. The corrected caller refuses it. Allow both pools and the payment goes through. |
 | 95–107 с | 10,000 checks, переключить обе серии | In a separate simulation we deliberately dropped a setting. We saw 4,320 failures. Restoring it brought that to zero. |
 | 107–120 с | [Строка uses](../examples/github-actions/zbench.yml), итог проверки и ссылка на проект | With an adapter build hook in place, one workflow step checks the next pull request. Planning only. No funds moved. |
 
