@@ -1,0 +1,116 @@
+{
+  "analysis": {
+    "allowed_zat": 110000000,
+    "balance_zat": 110000000,
+    "baseline": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 110000000,
+      "net_zat": {
+        "ironwood": 10000,
+        "sapling": 0
+      },
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 110000000,
+      "net_zat": {
+        "ironwood": 10000,
+        "sapling": 0
+      },
+      "verdict": "pass"
+    },
+    "new_regression": false
+  },
+  "baseline": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 9990000
+      }
+    ],
+    "effective_allowed": [
+      "ironwood"
+    ],
+    "fee_zat": 10000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "funded-a",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1,
+      2
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 9990000
+      }
+    ],
+    "effective_allowed": [
+      "ironwood",
+      "sapling"
+    ],
+    "fee_zat": 10000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "funded-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      1,
+      2
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "ironwood"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "funded",
+    "notes": [
+      {
+        "id": 1,
+        "pool": "ironwood",
+        "zat": 55000000
+      },
+      {
+        "id": 2,
+        "pool": "ironwood",
+        "zat": 55000000
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "v": 1
+  },
+  "findings": [
+    {
+      "code": "POLICY_DRIFT",
+      "message": "The effective policy differs from the user's allowed pools.",
+      "note_ids": [],
+      "side": "candidate"
+    }
+  ],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "pass"
+}

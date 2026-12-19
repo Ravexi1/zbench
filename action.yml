@@ -1,0 +1,54 @@
+name: ZBench wallet policy
+description: Compare two wallet adapters on synthetic Zcash plans with the C++20 ZBench checker.
+inputs:
+  baseline-adapter:
+    description: Path to a built base adapter. Omit both paths to build from a pull request.
+    required: false
+    default: ''
+  candidate-adapter:
+    description: Path to a built candidate adapter. Supply both paths together.
+    required: false
+    default: ''
+outputs:
+  verdict:
+    description: pass, fail or incomplete
+    value: ${{ steps.check.outputs.verdict || 'incomplete' }}
+  exit-code:
+    description: '0 for pass, 1 for failed policy checks, 2 for an incomplete run'
+    value: ${{ steps.check.outputs.exit-code || '2' }}
+  report-dir:
+    description: Absolute path to the local reports generated before the check finished
+    value: ${{ steps.check.outputs.report-dir }}
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs and reserve a new directory
+      id: setup
+      shell: bash
+      env:
+        BASE_ADAPTER: ${{ inputs.baseline-adapter }}
+        PR_ADAPTER: ${{ inputs.candidate-adapter }}
+      run: bash "$GITHUB_ACTION_PATH/tools/action/prepare.sh"
+    - name: Check out the base commit
+      if: steps.setup.outputs.build == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.event.pull_request.base.sha }}
+        path: ${{ steps.setup.outputs.directory }}/base
+        persist-credentials: false
+    - name: Check out the proposed merge
+      if: steps.setup.outputs.build == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+        path: ${{ steps.setup.outputs.directory }}/proposed
+        persist-credentials: false
+    - name: Compare the two adapters
+      id: check
+      shell: bash
+      env:
+        WORK_DIR: ${{ steps.setup.outputs.directory }}
+        BUILD_ADAPTERS: ${{ steps.setup.outputs.build }}
+        BASE_ADAPTER: ${{ inputs.baseline-adapter }}
+        PR_ADAPTER: ${{ inputs.candidate-adapter }}
+      run: bash "$GITHUB_ACTION_PATH/tools/action/compare.sh"

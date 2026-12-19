@@ -2198,6 +2198,7 @@ dependencies = [
  "assert_matches",
  "base64",
  "bech32",
+ "bip32",
  "bls12_381",
  "bs58",
  "document-features",
@@ -2219,6 +2220,7 @@ dependencies = [
  "rand_core 0.10.1",
  "rayon",
  "sapling-crypto",
+ "secp256k1",
  "secrecy",
  "shardtree",
  "subtle",
@@ -2257,6 +2259,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e35ad8dafd173b0465e5963b520b241f497d978319faed46547bd81f403fa98"
 dependencies = [
  "bech32",
+ "bip32",
  "blake2b_simd",
  "bls12_381",
  "bs58",
@@ -2313,6 +2316,7 @@ dependencies = [
  "rand_core 0.10.1",
  "redjubjub",
  "sapling-crypto",
+ "secp256k1",
  "sha2 0.10.9",
  "zcash_encoding",
  "zcash_note_encryption",

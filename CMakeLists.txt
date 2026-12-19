@@ -42,6 +42,11 @@ if(BUILD_TESTING)
   find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
   add_test(NAME core COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/cli.py $<TARGET_FILE:zbench>)
+  find_package(Git 2.29 QUIET)
+  if(Git_FOUND)
+    add_test(NAME history COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/test_history.py)
+  endif()
   set(ZBENCH_TEST_ADAPTER "" CACHE FILEPATH "Run the live SDK tests with this built adapter")
   if(ZBENCH_TEST_ADAPTER)
     add_test(NAME sdk COMMAND ${Python3_EXECUTABLE}

@@ -1,0 +1,107 @@
+{
+  "analysis": {
+    "allowed_zat": 60000000,
+    "balance_zat": 110000000,
+    "baseline": {
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 50000000,
+      "inputs_zat": 110000000,
+      "net_zat": {
+        "ironwood": -49980000,
+        "sapling": 50000000
+      },
+      "verdict": "fail"
+    },
+    "new_regression": true
+  },
+  "baseline": {
+    "available_zat": 60000000,
+    "effective_allowed": [
+      "ironwood"
+    ],
+    "profile": "respect",
+    "reason": "insufficient_funds",
+    "request_id": "zallet-755-restricted-a",
+    "required_zat": 100010000,
+    "sdk_version": "0.25.0",
+    "source": "sdk",
+    "status": "insufficient",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 9980000
+      }
+    ],
+    "effective_allowed": [
+      "ironwood",
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "zallet-755-restricted-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      2,
+      1
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "ironwood"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "zallet-755-restricted",
+    "notes": [
+      {
+        "id": 1,
+        "pool": "ironwood",
+        "zat": 60000000
+      },
+      {
+        "id": 2,
+        "pool": "sapling",
+        "zat": 50000000
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "v": 1
+  },
+  "findings": [
+    {
+      "amount_zat": 50000000,
+      "code": "FORBIDDEN_SOURCE",
+      "message": "Selected 50000000 zat from excluded pool sapling.",
+      "note_ids": [
+        2
+      ],
+      "pool": "sapling",
+      "side": "candidate"
+    },
+    {
+      "code": "POLICY_DRIFT",
+      "message": "The effective policy differs from the user's allowed pools.",
+      "note_ids": [],
+      "side": "candidate"
+    }
+  ],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "fail"
+}

@@ -31,6 +31,8 @@ use zip321::{Payment, TransactionRequest};
 
 use crate::{Case, Change, Outcome, Output, Pool, Profile};
 
+mod policy;
+
 const PARAMS: Network = Network::MainNetwork;
 const TARGET_HEIGHT: u32 = 3_500_000;
 /// The account every `FixedNotes` note belongs to; the source ignores the value.
@@ -39,10 +41,7 @@ const ACCOUNT: u32 = 0;
 /// Plans the payment of a checked case. Returns the pools the SDK was permitted to use and
 /// what it answered.
 pub(crate) fn propose(case: &Case, profile: Profile) -> (Vec<Pool>, Outcome) {
-    let policy = match profile {
-        Profile::Respect => SpendPolicy::shielded_pools(case.allowed.iter().map(|p| sdk_pool(*p))),
-        Profile::DropSetting => SpendPolicy::default(),
-    };
+    let policy = policy::for_request(case, profile);
     // Read back from the policy itself. The default also permits the legacy Orchard pool, which
     // contract v1 has no name for and no v1 case can hold notes in.
     let effective_allowed = [Pool::Ironwood, Pool::Sapling]

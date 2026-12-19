@@ -6,6 +6,10 @@ rust-version = "1.89"
 publish = false
 description = "Runs the librustzcash input selector on synthetic notes and reports what it chose"
 
+[features]
+# The historical function has a transparent arm even for our shielded-only fixtures.
+zallet-replay = ["zcash_client_backend/transparent-inputs"]
+
 # Every Zcash crate is pinned exactly: the evidence is only valid for these versions.
 [dependencies]
 orchard = { version = "=0.16.0", default-features = false }
