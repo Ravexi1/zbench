@@ -1,6 +1,6 @@
 # C3 · The fee, refusals and independence from a wallet
 
-**Result.** The SDK's fee equals ZIP 317 in every plan we checked, to the last zatoshi. The adapter answers from its input alone: for each request it reads that line, writes one line and touches nothing else.
+**Result.** The SDK fee matched ZIP 317 in every tested plan, to the last zatoshi. For each C1 request, Linux counted one read and one write matching the sizes of the request and the recorded answer.
 
 Run on 16 December 2026 with `zcash_client_backend` 0.25.0 and Rust 1.100.1 on Ubuntu 26.04.1 under WSL 2. All notes are synthetic. Nothing was signed or broadcast.
 
@@ -21,7 +21,7 @@ A plan does not list its action counts. [The test](../../tests/sdk/fees.rs) gets
 
 The same comparison holds for 18 mixtures of both pools, up to the 64 notes contract v1 allows.
 
-This supports the formula in the [contract](../../docs/CONTRACT.md). In v1 the payment and the change both go to Ironwood, so the core can compute the fee from the selected notes: `5000 × (S + I)`, where `S` is 0 without Sapling notes and otherwise at least 2, and `I` is the number of Ironwood notes but at least 2.
+This supports the formula in the [contract](../../docs/CONTRACT.md). For the tested plans with payment and change in Ironwood the fee is `5000 × (S + I)`, where `S` is 0 without Sapling notes and otherwise at least 2, and `I` is the number of Ironwood notes but at least 2.
 
 ## What a refusal means
 
@@ -42,9 +42,9 @@ The last row uses `FixedNotes`, which hands out notes in list order. A database 
 
 [The test](../../tests/sdk/isolation.rs) starts the adapter with an empty environment in the root directory and replays the [C1 requests](../c1/requests.jsonl).
 
-- The kernel counts one read and one write per request. Their sizes equal the request and the answer. No file stays open, and the answers are the recorded ones.
-- The program imports no libc network functions, such as `socket` or `connect`.
-- `Cargo.lock` has no wallet database, network client or async runtime.
+- The two nonempty C1 files must contain the same number of newline-terminated entries. The test compares every answer with its recorded line and checks the byte counts, read and write counts, and open file descriptors between requests. Each reply and shutdown have a five-second deadline.
+- The test build has no dynamic imports of `socket`, `connect`, `getaddrinfo`, `sendto` or `recvfrom`.
+- The test checks the lockfile against a short list of wallet, database and networking crates.
 
 ## T1 to T4
 
@@ -69,7 +69,7 @@ We also broke the adapter on purpose in 10 ways that change its behaviour, such 
 ## What this does not prove
 
 - The action counts come from the builder's sizing functions. No transaction was built, so we did not count the actions of a real one.
-- The read and write counters do not include memory-mapped files, which is how the system loads libraries at start-up. They also miss `send` and `recv`, so the network claim rests on the imports and dependencies.
+- Read and write counters do not cover memory-mapped files. Imports and dependency lists alone cannot prove complete isolation. The test describes the measured requests and the named checks only.
 - The results hold for the pinned versions only.
 
-**AI use.** Claude Code wrote the tests and this report. The run was made on Arman's computer. No human review yet.
+**AI use.** Claude Code helped Arman prepare the initial tests and report. The original run used Arman's computer. Following review, Codex helped Ravexi1 bound the response wait, check fixture lengths and clarify the limits of the measurements.
