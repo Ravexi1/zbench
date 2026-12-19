@@ -1,0 +1,113 @@
+{
+  "analysis": {
+    "allowed_zat": 120000000,
+    "balance_zat": 180000000,
+    "baseline": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 120000000,
+      "net_zat": {
+        "ironwood": -119980000,
+        "sapling": 120000000
+      },
+      "verdict": "pass"
+    },
+    "candidate": {
+      "fee_check": "unverified",
+      "forbidden_zat": 0,
+      "inputs_zat": 120000000,
+      "net_zat": {
+        "ironwood": -119980000,
+        "sapling": 120000000
+      },
+      "verdict": "pass"
+    },
+    "new_regression": false
+  },
+  "baseline": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 19980000
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "equal-123-sapling-a",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      2,
+      3
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "candidate": {
+    "change": [
+      {
+        "pool": "ironwood",
+        "zat": 19980000
+      }
+    ],
+    "effective_allowed": [
+      "sapling"
+    ],
+    "fee_zat": 20000,
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "profile": "respect",
+    "request_id": "equal-123-sapling-b",
+    "sdk_version": "0.25.0",
+    "selected_ids": [
+      2,
+      3
+    ],
+    "source": "sdk",
+    "status": "planned",
+    "v": 1
+  },
+  "case": {
+    "allowed": [
+      "sapling"
+    ],
+    "context": "nu63-main-3500000",
+    "id": "equal-123-sapling",
+    "notes": [
+      {
+        "id": 1,
+        "pool": "ironwood",
+        "zat": 60000000
+      },
+      {
+        "id": 2,
+        "pool": "sapling",
+        "zat": 60000000
+      },
+      {
+        "id": 3,
+        "pool": "sapling",
+        "zat": 60000000
+      }
+    ],
+    "payment": {
+      "to_pool": "ironwood",
+      "zat": 100000000
+    },
+    "v": 1
+  },
+  "findings": [],
+  "mode": "recorded",
+  "reduction": null,
+  "v": 1,
+  "verdict": "pass"
+}

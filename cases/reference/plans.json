@@ -1,0 +1,2898 @@
+{
+  "revisions": {
+    "after": "09ba1889368188bae553a306784dfe088ea53506",
+    "before": "102151d7febb0354e0fbed4c85e66fb7cdccd4f0"
+  },
+  "rows": [
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-123-sapling",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 60000000,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "fail"
+          },
+          "new_regression": true
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-123-sapling",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "amount_zat": 60000000,
+            "code": "FORBIDDEN_SOURCE",
+            "message": "Selected 60000000 zat from excluded pool ironwood.",
+            "note_ids": [
+              1
+            ],
+            "pool": "ironwood",
+            "side": "candidate"
+          },
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "fail"
+      },
+      "order": "123",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-123-both",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-123-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-123-both",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "123",
+      "sender": "both"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-132-sapling",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 60000000,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "fail"
+          },
+          "new_regression": true
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-132-sapling",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "amount_zat": 60000000,
+            "code": "FORBIDDEN_SOURCE",
+            "message": "Selected 60000000 zat from excluded pool ironwood.",
+            "note_ids": [
+              1
+            ],
+            "pool": "ironwood",
+            "side": "candidate"
+          },
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "fail"
+      },
+      "order": "132",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-132-both",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-132-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-132-both",
+          "notes": [
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "132",
+      "sender": "both"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-213-sapling",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 60000000,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "fail"
+          },
+          "new_regression": true
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-213-sapling",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "amount_zat": 60000000,
+            "code": "FORBIDDEN_SOURCE",
+            "message": "Selected 60000000 zat from excluded pool ironwood.",
+            "note_ids": [
+              1
+            ],
+            "pool": "ironwood",
+            "side": "candidate"
+          },
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "fail"
+      },
+      "order": "213",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-213-both",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-213-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-213-both",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "213",
+      "sender": "both"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-231-sapling",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-231-sapling",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "231",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-231-both",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-231-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            2,
+            3
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-231-both",
+          "notes": [
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "231",
+      "sender": "both"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-312-sapling",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 60000000,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "fail"
+          },
+          "new_regression": true
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-312-sapling",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "amount_zat": 60000000,
+            "code": "FORBIDDEN_SOURCE",
+            "message": "Selected 60000000 zat from excluded pool ironwood.",
+            "note_ids": [
+              1
+            ],
+            "pool": "ironwood",
+            "side": "candidate"
+          },
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "fail"
+      },
+      "order": "312",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-312-both",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -59980000,
+              "sapling": 60000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-312-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            1
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-312-both",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "312",
+      "sender": "both"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-321-sapling",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 120000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-sapling-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-sapling-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-321-sapling",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [
+          {
+            "code": "POLICY_DRIFT",
+            "message": "The effective policy differs from the user's allowed pools.",
+            "note_ids": [],
+            "side": "candidate"
+          }
+        ],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "321",
+      "sender": "sapling"
+    },
+    {
+      "after": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-321-both",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "before": {
+        "analysis": {
+          "allowed_zat": 180000000,
+          "balance_zat": 180000000,
+          "baseline": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "candidate": {
+            "fee_check": "unverified",
+            "forbidden_zat": 0,
+            "inputs_zat": 120000000,
+            "net_zat": {
+              "ironwood": -119980000,
+              "sapling": 120000000
+            },
+            "verdict": "pass"
+          },
+          "new_regression": false
+        },
+        "baseline": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-both-a",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "candidate": {
+          "change": [
+            {
+              "pool": "ironwood",
+              "zat": 19980000
+            }
+          ],
+          "effective_allowed": [
+            "ironwood",
+            "sapling"
+          ],
+          "fee_zat": 20000,
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "profile": "respect",
+          "request_id": "equal-321-both-b",
+          "sdk_version": "0.25.0",
+          "selected_ids": [
+            3,
+            2
+          ],
+          "source": "sdk",
+          "status": "planned",
+          "v": 1
+        },
+        "case": {
+          "allowed": [
+            "sapling",
+            "ironwood"
+          ],
+          "context": "nu63-main-3500000",
+          "id": "equal-321-both",
+          "notes": [
+            {
+              "id": 3,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 2,
+              "pool": "sapling",
+              "zat": 60000000
+            },
+            {
+              "id": 1,
+              "pool": "ironwood",
+              "zat": 60000000
+            }
+          ],
+          "payment": {
+            "to_pool": "ironwood",
+            "zat": 100000000
+          },
+          "v": 1
+        },
+        "findings": [],
+        "mode": "recorded",
+        "reduction": null,
+        "v": 1,
+        "verdict": "pass"
+      },
+      "order": "321",
+      "sender": "both"
+    }
+  ],
+  "scope": "Zallet spend_policy_for with synthetic notes and the same Zcash SDK 0.25.0",
+  "source_sha256": {
+    "after": "a9b7d029818cbbc326ff138360435b5a243798b620383deadb5c090b4204c86d",
+    "before": "fec96e0655cdb49c2c495033704b224d421e2cf2034ecc6efb00f088daeab180"
+  },
+  "zbench": "21708482d20f08ab1df7a754b3bd27a3805cd638"
+}

@@ -1,0 +1,29 @@
+{
+  "allowed": [
+    "sapling"
+  ],
+  "context": "nu63-main-3500000",
+  "id": "equal-123-sapling",
+  "notes": [
+    {
+      "id": 1,
+      "pool": "ironwood",
+      "zat": 60000000
+    },
+    {
+      "id": 2,
+      "pool": "sapling",
+      "zat": 60000000
+    },
+    {
+      "id": 3,
+      "pool": "sapling",
+      "zat": 60000000
+    }
+  ],
+  "payment": {
+    "to_pool": "ironwood",
+    "zat": 100000000
+  },
+  "v": 1
+}
