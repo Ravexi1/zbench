@@ -51,7 +51,7 @@ unshare -rn "${CARGO_TARGET_DIR:-target}/debug/zbench-zcash-adapter" < ../../evi
 
 ## What this run does not prove
 
-- The fees match a manual calculation with the contract's formula. We have not read the action counts from the SDK; that is task C3.
+- The fees were compared with a manual calculation only. [C3](../c3/README.md) checks them against the action counts of the transaction builder.
 - No released wallet was tested. Near the fee threshold `FixedNotes` behaves differently from SQLite.
 
 **AI use.** Claude Code wrote the adapter, the tests and this report. The run was made on Arman's computer. No human review yet.

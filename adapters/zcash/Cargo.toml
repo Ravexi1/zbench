@@ -22,6 +22,18 @@ zcash_protocol = "=0.11.0"
 zip32 = "=0.3.0"
 zip321 = "=0.10.0"
 
+# Only for the action counts in tests/sdk/fees.rs. The SDK already uses this version.
+[dev-dependencies]
+sapling = { package = "sapling-crypto", version = "=0.9.0", default-features = false }
+
 [[test]]
 name = "pool_001"
 path = "../../tests/sdk/pool_001.rs"
+
+[[test]]
+name = "fees"
+path = "../../tests/sdk/fees.rs"
+
+[[test]]
+name = "isolation"
+path = "../../tests/sdk/isolation.rs"
