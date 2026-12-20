@@ -65,6 +65,21 @@ class Builds(Cli):
         self.assertTrue(batch["identical"])
         self.assertEqual([r["parallel"] for r in batch["results"]], ["fail", "pass"] * 2)
 
+    def test_bounded_reference_matrix(self):
+        for profile, code, reasons in (("respect", 0, {}),
+                                       ("drop-setting", 1, {"forbidden_source": 4, "policy": 3})):
+            dest = self.dir / profile
+            proc = subprocess.run([sys.executable, ROOT / "tools/reference/matrix.py", "--cli", EXE,
+                                   "--adapter", ADAPTER, "--out", dest, "--profile", profile],
+                                  capture_output=True, text=True, timeout=230)
+            self.assertEqual(proc.returncode, code, (proc.stderr, proc.stdout))
+            self.assertEqual(json.loads(proc.stdout),
+                             dict(tested=341, planned=146 - sum(reasons.values()), insufficient=195,
+                                  differences=sum(reasons.values()), reasons=reasons))
+            self.assertEqual(len(list((dest / "cases").glob("*.json"))), 341)
+            self.assertEqual(len((dest / "differences.jsonl").read_text().splitlines()),
+                             sum(reasons.values()))
+
     def test_consumer_gate(self):
         for code, build in ((0, ADAPTER), (1, self.legacy), (2, self.dir / "absent")):
             dest = self.dir / str(code)

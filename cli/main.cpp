@@ -1,4 +1,5 @@
 #include "fuzz.hpp"
+#include "reference.hpp"
 
 #include <cerrno>
 #include <charconv>
@@ -20,6 +21,7 @@ constexpr auto help = R"(ZBench v1 | synthetic cases only
                      [--adapter PATH] [--timeout-ms 5000] [--out FILE]
                      [--save-pair DIR] [--reduce] [--small FILE]
   zbench inspect CASE BEFORE AFTER [--out FILE]
+  zbench reference CASE [REPORT] [--out FILE]    (1-10 notes, direct SDK candidate)
   zbench bench CASE... [--jobs 4] [--repeat 1] [--adapter PATH] [--out FILE]
   zbench fuzz [--cases 100] [--threads 4] [--seed 42] [--start 0]
               [--baseline respect] [--candidate drop-setting] [--reduce-all]
@@ -72,7 +74,8 @@ Options parse(int argc, char** argv) {
     Options opts;
     opts.command = argv[1];
     const auto& cmd = opts.command;
-    if (cmd != "check" && cmd != "inspect" && cmd != "validate" && cmd != "bench" && cmd != "fuzz") usage();
+    if (cmd != "check" && cmd != "inspect" && cmd != "validate" && cmd != "bench" &&
+        cmd != "reference" && cmd != "fuzz") usage();
     const char* target = std::getenv("CARGO_TARGET_DIR");
     opts.baseline_adapter = fs::path(target && *target ? target : "adapters/zcash/target") /
                    "release/zbench-zcash-adapter";
@@ -96,7 +99,7 @@ Options parse(int argc, char** argv) {
         const std::string value = argv[i];
         if (value.empty() || value.starts_with("--")) usage();
         if (key == "--out") opts.output = value;
-        else if (cmd == "inspect") usage();
+        else if (cmd == "inspect" || cmd == "reference") usage();
         else if (cmd == "fuzz" && key == "--cases") opts.fuzz.cases = number(value);
         else if (cmd == "fuzz" && key == "--threads") opts.fuzz.threads = number(value);
         else if (cmd == "fuzz" && key == "--seed") opts.fuzz.seed = number(value);
@@ -129,6 +132,8 @@ Options parse(int argc, char** argv) {
     if (cmd == "fuzz") {
         if (!opts.inputs.empty()) usage();
         validate(opts.fuzz);
+    } else if (cmd == "reference") {
+        if (opts.inputs.empty() || opts.inputs.size() > 2) usage();
     } else if (cmd == "bench" ? opts.inputs.empty() : opts.inputs.size() != (cmd == "inspect" ? 3u : 1u)) usage();
 
     std::set<fs::path> paths;
@@ -250,6 +255,16 @@ int run(const Options& opts) {
         return exit_code(result);
     }
     Scenario c(read_json(opts.inputs[0]));
+    if (opts.command == "reference") {
+        if (opts.inputs.size() == 1) {
+            emit(opts.output, reference(c));
+            return 0;
+        }
+        const Json report = read_json(opts.inputs[1]);
+        const Json result = reference(c, &report);
+        emit(opts.output, result);
+        return exit_code(result);
+    }
     if (opts.command == "validate") {
         emit({}, {{"id", c.wire.at("id")}, {"notes", c.notes.size()},
                   {"balance_zat", c.total}, {"allowed_zat", c.permitted}});

@@ -21,7 +21,7 @@ endif()
 
 find_package(Threads REQUIRED)
 add_library(zbench_core core/scenario.cpp core/check.cpp core/reduce.cpp core/adapter.cpp
-                        core/benchmark.cpp core/fuzz.cpp)
+                        core/benchmark.cpp core/fuzz.cpp core/reference.cpp)
 target_include_directories(zbench_core PUBLIC core)
 target_link_libraries(zbench_core PUBLIC nlohmann_json::nlohmann_json PRIVATE Threads::Threads)
 target_compile_features(zbench_core PUBLIC cxx_std_20)
@@ -44,6 +44,8 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/wallet-qa/test_evidence.py)
   add_test(NAME core COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/cli.py $<TARGET_FILE:zbench>)
+  add_test(NAME reference COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/core/reference.py $<TARGET_FILE:zbench>)
   find_package(Git 2.29 QUIET)
   if(Git_FOUND)
     add_test(NAME history COMMAND ${Python3_EXECUTABLE}

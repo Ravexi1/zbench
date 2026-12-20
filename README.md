@@ -2,7 +2,7 @@
 
 **Regression tests for Zcash wallets.** Check which shielded funds a wallet would spend before you ship a change.
 
-[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
+[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Equal totals · offline replay](docs/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
 
 [![Case 55. Both plans pay 19,837,935 zat. Ironwood note 4 costs 10,000 zat in fees and violates the Sapling-only rule. Sapling note 1 costs 20,000 zat and passes.](assets/case-55.svg)](https://ravexi1.github.io/zbench/ZBench.html)
 
@@ -25,6 +25,12 @@ A wallet can lose a spending restriction between its interface and its payment p
 ZBench gives two builds the same synthetic balance and payment request. It keeps the original rule separately, checks the inputs each build chose and reduces a failure to a small test a developer can attach to a pull request.
 
 [Case 55](cases/fuzz-42-55/report.json) started with ten shielded notes. Just [two notes](cases/fuzz-42-55/small.json) reproduce the [same failure](cases/fuzz-42-55/replay.json). Export `small.json` from the demo to run the same test in the [CLI](#5-running-the-project) or [a pull request](examples/github-actions/).
+
+### Could you tell which plan follows the rule?
+
+Both proposals pay **1 ZEC** from two inputs. Both charge **0.0002 ZEC** and return **0.1998 ZEC**. One uses a source the sender excluded. [Open the offline experiment](docs/ZBench-Replay.html) with GitHub’s **Download raw file** button, reveal the inputs, then allow both pools. Switch the order to see which choices change.
+
+[All 24 comparisons](cases/reference/plans.json) use two historical versions of Zallet’s policy function and the same SDK. With only Sapling allowed, the earlier function selected an excluded input in **4 of 6** orders. The fixed function did so in **0 of 6**. [Reproduce the experiment](tools/reference/) or check the [original case](cases/reference/case.json) with the C++ model below.
 
 ### From a test case to a working wallet
 
@@ -80,6 +86,18 @@ build-core/zbench inspect cases/pool-001.json cases/recorded/before.json cases/r
 
 ## 5. Running the Project
 
+### Check a choice against every feasible input set
+
+The [bounded C++ model](tools/reference/) enumerates subsets of up to ten synthetic notes. The first command lists one feasible pair, notes 2 and 3. The next two commands check the saved SDK choices independently of the reports’ verdicts. Expect exits 0, 1 and 0 in order.
+
+```bash
+build/zbench reference cases/reference/case.json
+build/zbench reference cases/reference/case.json cases/reference/before.json
+build/zbench reference cases/reference/case.json cases/reference/after.json
+```
+
+For an SDK integration, [export 341 test cases](tools/reference/#compare-with-the-rust-sdk). The baseline adapter agreed on 146 proposals and 195 refusals. The simulated loss of the restriction exposed four forbidden selections and three changes in permissions alone.
+
 ### Reproduce case 55
 
 From the repository root, compare the SDK adapter with a [demo caller](examples/legacy-policy) that deliberately drops the restriction. Both receive the same request. **Expect exit 1** with `FORBIDDEN_SOURCE` for Ironwood note 4.
@@ -120,7 +138,7 @@ For GitHub Actions, add the [adapter build hook](examples/github-actions/) to th
 
 ## 6. Testing
 
-Run from the root after the full build. On Debian 13 with GCC 14, CMake 3.31, Python 3.12 and Node 24, expect **6 CTest suites, 22 viewer tests and 15 Rust tests** to pass. The [demo script](tests/sdk/demo.sh) checks five outcomes and compares the regenerated offline viewer byte for byte.
+Run from the root after the full build. On Debian 13 with GCC 14, CMake 3.31, Python 3.12 and Node 24, expect **7 CTest suites, 22 viewer tests and 15 Rust tests** to pass. The [demo script](tests/sdk/demo.sh) checks five outcomes and compares the regenerated offline viewer byte for byte.
 
 ```bash
 adapter="${CARGO_TARGET_DIR:-$PWD/adapters/zcash/target}/release/zbench-zcash-adapter"
@@ -152,6 +170,7 @@ For independent checks, [repeat the history search](evidence/zallet-755/#reprodu
 ## 7. Project Limitations
 
 - The prototype covers a single recipient and synthetic Sapling and Ironwood inputs. It relies on adapters reporting their selections faithfully.
+- The reference model assumes one Ironwood recipient, at most one Ironwood change output and a fixed fee policy. It checks membership in a bounded set. It cannot establish spendability, optimality or completeness of a wallet selector.
 - The [ZIP 317 test](evidence/weekend/#zip-317-at-the-sdk-boundary) checks fee arithmetic on three SDK proposals using padded action counts. The v1 JSON omits padding, so standalone reports keep `fee_check: unverified`.
 - A passing result covers the supplied scenarios. It cannot certify anonymity or establish how a current production wallet behaves.
 

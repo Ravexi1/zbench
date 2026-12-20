@@ -1,0 +1,21 @@
+{
+  "both_planned": 851,
+  "both_planned_by_family": {
+    "mixed": 214,
+    "one-zat": 637
+  },
+  "candidate_cheaper": 425,
+  "candidate_dearer": 398,
+  "control": {
+    "incomplete": 0,
+    "tested": 10000,
+    "violations": 0
+  },
+  "refusal_vs_plan": 3469,
+  "same_fee": 28,
+  "same_fee_and_input_count": 16,
+  "same_fee_input_count_and_change": 0,
+  "seed": 42,
+  "tested": 10000,
+  "violations": 4320
+}
