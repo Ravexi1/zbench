@@ -1,12 +1,13 @@
 # ZBench
 
-**Regression tests for Zcash wallets.** Check which shielded funds a wallet would spend before you ship a change.
+**Same payment. Same fee. Same change.**<br>
+Only one plan respects your privacy settings. Can you tell which one?
 
-[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Compare equal totals](https://ravexi1.github.io/zbench/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
+[![The sender allows only Sapling inputs. Both plans pay 1 ZEC to Ironwood from two inputs, charge 0.0002 ZEC and return 0.1998 ZEC. Open the demo to reveal the inputs.](assets/equal-totals.svg)](https://ravexi1.github.io/zbench/ZBench-Replay.html)
 
-[![Case 55. Both plans pay 19,837,935 zat. Ironwood note 4 costs 10,000 zat in fees and violates the Sapling-only rule. Sapling note 1 costs 20,000 zat and passes.](assets/case-55.svg)](https://ravexi1.github.io/zbench/ZBench.html)
+[**Reveal the inputs in the interactive demo →**](https://ravexi1.github.io/zbench/ZBench-Replay.html) · [Download the offline replay](https://github.com/Ravexi1/zbench/raw/main/docs/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Build from source](#4-installation)
 
-**Would you approve a 50% fee cut?** Both plans balance. Only the more expensive one respects the sender's choice. In the demo, open **Hidden input**, switch from **Original** to **Reduced**, then select **After fix**.
+**Regression tests for Zcash wallets.** ZBench checks which shielded funds a wallet would spend before you ship a change.
 
 [![CI on main](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml?query=branch%3Amain) &nbsp; Zcash Build Weekend Kazakhstan · **VI — Developer Tools & Infrastructure** · [MIT](LICENSE)
 
@@ -24,13 +25,23 @@ A wallet can lose a spending restriction between its interface and its payment p
 
 ZBench gives two builds the same synthetic balance and payment request. It keeps the original rule separately, checks the inputs each build chose and reduces a failure to a small test a developer can attach to a pull request.
 
-[Case 55](cases/fuzz-42-55/report.json) started with ten shielded notes. Just [two notes](cases/fuzz-42-55/small.json) reproduce the [same failure](cases/fuzz-42-55/replay.json). Export `small.json` from the demo to run the same test in the [CLI](#5-running-the-project) or [a pull request](examples/github-actions/).
+### Which inputs funded the payment?
 
-### Could you tell which plan follows the rule?
+In the [opening demo](https://ravexi1.github.io/zbench/ZBench-Replay.html), the sender allows only Sapling funds. Both plans pay **1 ZEC** to Ironwood, charge **0.0002 ZEC** and return **0.1998 ZEC** in change.
 
-Both proposals pay **1 ZEC** from two inputs. Both charge **0.0002 ZEC** and return **0.1998 ZEC**. One uses a source the sender excluded. [Open the experiment](https://ravexi1.github.io/zbench/ZBench-Replay.html), reveal the inputs, then allow both pools. Change the note order to see when the choice changes. You can also [download the replay](https://github.com/Ravexi1/zbench/raw/main/docs/ZBench-Replay.html) and run it offline.
+Plan A spends **0.60 ZEC** from Ironwood, which the sender excluded. Plan B uses two Sapling inputs. Select **Allow both pools** and the same two plans pass. Switch back to **Sapling only** and try a different note order.
 
 [All 24 comparisons](cases/reference/plans.json) use two historical versions of Zallet’s policy function and the same SDK. With only Sapling allowed, the earlier function selected an excluded input in **4 of 6** orders. The fixed function did so in **0 of 6**. [Reproduce the experiment](tools/reference/) or check the [original case](cases/reference/case.json) with the C++ model below.
+
+### Would you approve a 50% fee cut?
+
+In a separate simulation, a caller drops the sender’s restriction. The fee falls from **20,000 to 10,000 zat** because the wallet selects an excluded Ironwood input.
+
+[![Case 55. Both plans pay 19,837,935 zat. Ironwood note 4 costs 10,000 zat in fees and violates the Sapling-only rule. Sapling note 1 costs 20,000 zat and passes.](assets/case-55.svg)](https://ravexi1.github.io/zbench/ZBench.html)
+
+[**Try case 55**](https://ravexi1.github.io/zbench/ZBench.html) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html)
+
+Open **Hidden input**, switch from **Original** to **Reduced**, then select **After fix**. [Case 55](cases/fuzz-42-55/report.json) started with ten shielded notes. Just [two notes](cases/fuzz-42-55/small.json) reproduce the [same failure](cases/fuzz-42-55/replay.json). Export `small.json` from the demo to run the same test in the [CLI](#5-running-the-project) or [a pull request](examples/github-actions/).
 
 ### From a test case to a working wallet
 

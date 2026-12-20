@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 266" width="960" height="266" role="img" aria-labelledby="title description">
+  <title id="title">Which plan uses only Sapling funds?</title>
+  <desc id="description">Plan A and plan B each use two inputs to pay 1 ZEC to Ironwood, charge 0.0002 ZEC and return 0.1998 ZEC. The input pools are hidden.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #f6faf7 }
+    .label, .label text { font-size: 20px; font-weight: 700; letter-spacing: 1px; fill: #afd0c5 }
+    .rule { font-size: 26px; font-weight: 600 }
+    .plan { font-size: 24px; font-weight: 700; text-anchor: middle; fill: #102e2a }
+    .value text { font-size: 27px; font-variant-numeric: tabular-nums; text-anchor: end }
+    .hidden { font-size: 23px; font-weight: 600; fill: #d0e5dc }
+  </style>
+  <rect width="960" height="266" rx="16" fill="#102e2a"/>
+  <text x="32" y="42" class="label">SPEND FROM</text>
+  <text x="211" y="43" class="rule" style="fill:#ffcf59">Sapling only</text>
+  <text x="928" y="43" text-anchor="end" class="rule">Pay to Ironwood</text>
+  <path d="M32 68H928 M32 182H928" stroke="#416057"/>
+  <g class="label" text-anchor="end">
+    <text x="294" y="103">PAYMENT</text>
+    <text x="505" y="103">FEE</text>
+    <text x="736" y="103">CHANGE</text>
+    <text x="925" y="103">INPUTS</text>
+  </g>
+  <g fill="#ffcf59">
+    <rect x="32" y="125" width="110" height="40" rx="8"/>
+    <rect x="32" y="199" width="110" height="40" rx="8"/>
+  </g>
+  <text x="87" y="153" class="plan">Plan A</text>
+  <text x="87" y="227" class="plan">Plan B</text>
+  <g class="value">
+    <text x="294" y="153">1 ZEC</text>
+    <text x="505" y="153">0.0002 ZEC</text>
+    <text x="736" y="153">0.1998 ZEC</text>
+    <text x="294" y="227">1 ZEC</text>
+    <text x="505" y="227">0.0002 ZEC</text>
+    <text x="736" y="227">0.1998 ZEC</text>
+  </g>
+  <g fill="none" stroke="#afd0c5" stroke-width="2.5" stroke-linecap="round">
+    <rect x="792" y="142" width="19" height="14" rx="3"/>
+    <path d="M796 142v-4a5.5 5.5 0 0 1 11 0v4"/>
+    <rect x="792" y="216" width="19" height="14" rx="3"/>
+    <path d="M796 216v-4a5.5 5.5 0 0 1 11 0v4"/>
+  </g>
+  <text x="925" y="153" text-anchor="end" class="hidden">2 hidden</text>
+  <text x="925" y="227" text-anchor="end" class="hidden">2 hidden</text>
+</svg>
