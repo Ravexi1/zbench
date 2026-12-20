@@ -121,7 +121,7 @@ a:hover{color:var(--yes)}
 </style>
 </head>
 <body>
-<div class="top"><header class="wrap row"><div class="logo"><i>Z</i>ZBench</div><div class="right"><span class="badge" id="offline">Offline replay</span><div class="seg" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="ru" aria-pressed="false">RU</button></div></div></header></div>
+<div class="top"><header class="wrap row"><div class="logo"><i>Z</i>ZBench</div><div class="right"><span class="badge" id="offline">Offline replay</span><div id="language" class="seg" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="ru" aria-pressed="false">RU</button></div></div></header></div>
 <main class="wrap">
 <noscript>Enable JavaScript to compare the recorded plans offline. No network connection is required.</noscript>
 <div class="intro"><div class="eyebrow" id="kicker"></div><h1 id="title"></h1><p class="desc" id="lead"></p></div>
@@ -186,6 +186,8 @@ function ticket(id,key,letter){
 }
 function render(){
  document.documentElement.lang=lang;
+ document.title=t('ZBench · Same totals','ZBench · Одинаковые суммы');
+ el('language').setAttribute('aria-label',t('Language','Язык'));
  const only=sender==='sapling', r=here(), x=check(r.before), y=check(r.after);
  press('en',lang==='en');press('ru',lang==='ru');press('only',only);press('both',!only);
  set('offline','Offline replay','Локальный повтор');
@@ -261,7 +263,12 @@ for(const l of ['ru','en'])el(l).onclick=()=>{lang=l;render()};
 el('only').onclick=()=>{sender='sapling';render()};
 el('both').onclick=()=>{sender='both';render()};
 el('reveal').onclick=()=>{if(openPlan)sender=sender==='sapling'?'both':'sapling';openPlan=true;render()};
-el('reset').onclick=()=>{sender='sapling';order='123';openPlan=false;el('metrics').open=el('methods').open=false;render()};
+el('reset').onclick=()=>{
+ sender='sapling';order='123';openPlan=false;
+ el('metrics').open=el('methods').open=false;
+ render();
+ el('reveal').focus();
+};
 el('exportmodel').onclick=()=>download({case:here().before.case,plans:bundle.solutions[sender]},here().before.case.id+'-alternatives');
 for (const k of ['before','after','case','all'])el(k).onclick=()=>download(k==='all'?data:k==='case'?here().before.case:here()[k],k==='all'?'plans':here().before.case.id+'-'+k);
 try{for(const row of data.rows){check(row.before);check(row.after)}render()}catch(e){el('title').textContent='Recording could not be verified.';el('reveal').hidden=true;throw e}
