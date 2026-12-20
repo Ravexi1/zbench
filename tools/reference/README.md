@@ -29,7 +29,7 @@ With a report, supply the exact original case including its wire order. Only the
 | 1 | An otherwise balanced proposal within the model selects an excluded note |
 | 2 | Invalid input, missing plan, unsupported SDK or a proposal outside the model |
 
-A change to the effective permissions sets `policy_drift`, even if every input was allowed. The checker treats refusals as incomplete for general cases. The controlled matrix below measures refusal separately.
+A change to the effective permissions sets `policy_drift`, even if every input was allowed. The checker treats refusals as incomplete for general cases. As the [independent SDK review](https://github.com/Ravexi1/zbench/pull/25#pullrequestreview-6430057013) found, the selector can refuse a payment involving small notes even when a subset covers the payment and fee under this model. The controlled matrix below measures refusal separately.
 
 ### Explicit assumptions
 

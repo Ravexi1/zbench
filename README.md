@@ -2,13 +2,13 @@
 
 **Regression tests for Zcash wallets.** Check which shielded funds a wallet would spend before you ship a change.
 
-[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Equal totals · offline replay](docs/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
+[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Compare equal totals](https://ravexi1.github.io/zbench/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
 
 [![Case 55. Both plans pay 19,837,935 zat. Ironwood note 4 costs 10,000 zat in fees and violates the Sapling-only rule. Sapling note 1 costs 20,000 zat and passes.](assets/case-55.svg)](https://ravexi1.github.io/zbench/ZBench.html)
 
 **Would you approve a 50% fee cut?** Both plans balance. Only the more expensive one respects the sender's choice. In the demo, open **Hidden input**, switch from **Original** to **Reduced**, then select **After fix**.
 
-[![CI on main](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml?query=branch%3Amain) &nbsp; Zcash Build Weekend Kazakhstan · **VI — Developer Tools & Infrastructure**
+[![CI on main](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ravexi1/zbench/actions/workflows/ci.yml?query=branch%3Amain) &nbsp; Zcash Build Weekend Kazakhstan · **VI — Developer Tools & Infrastructure** · [MIT](LICENSE)
 
 ## 1. Team
 
@@ -28,7 +28,7 @@ ZBench gives two builds the same synthetic balance and payment request. It keeps
 
 ### Could you tell which plan follows the rule?
 
-Both proposals pay **1 ZEC** from two inputs. Both charge **0.0002 ZEC** and return **0.1998 ZEC**. One uses a source the sender excluded. [Open the offline experiment](docs/ZBench-Replay.html) with GitHub’s **Download raw file** button, reveal the inputs, then allow both pools. Switch the order to see which choices change.
+Both proposals pay **1 ZEC** from two inputs. Both charge **0.0002 ZEC** and return **0.1998 ZEC**. One uses a source the sender excluded. [Open the experiment](https://ravexi1.github.io/zbench/ZBench-Replay.html), reveal the inputs, then allow both pools. Change the note order to see when the choice changes. You can also [download the replay](https://github.com/Ravexi1/zbench/raw/main/docs/ZBench-Replay.html) and run it offline.
 
 [All 24 comparisons](cases/reference/plans.json) use two historical versions of Zallet’s policy function and the same SDK. With only Sapling allowed, the earlier function selected an excluded input in **4 of 6** orders. The fixed function did so in **0 of 6**. [Reproduce the experiment](tools/reference/) or check the [original case](cases/reference/case.json) with the C++ model below.
 
@@ -96,7 +96,7 @@ build/zbench reference cases/reference/case.json cases/reference/before.json
 build/zbench reference cases/reference/case.json cases/reference/after.json
 ```
 
-For an SDK integration, [export 341 test cases](tools/reference/#compare-with-the-rust-sdk). The baseline adapter agreed on 146 proposals and 195 refusals. The simulated loss of the restriction exposed four forbidden selections and three changes in permissions alone.
+For an SDK integration, [export 341 test cases](tools/reference/#compare-with-the-rust-sdk). The baseline adapter and the C++ model agreed on 146 proposals and 195 refusals. An [independent Rust test](tests/sdk/reference.rs) checks the SDK’s padded action counts, fees, change and note IDs directly. The simulated loss of the restriction exposed four forbidden selections and three changes in permissions alone.
 
 ### Reproduce case 55
 
@@ -176,8 +176,10 @@ For independent checks, [repeat the history search](evidence/zallet-755/#reprodu
 
 ### Project history and credits
 
-**Before Build Weekend** we designed the cases, built the C++20 CLI and reducer, connected the [first SDK experiment](evidence/c1/) and made the initial viewer and CI checks. **During the event** we added two-build comparisons, the reproducible batches, the bilingual demo, the Git history search, the GitHub Action and the full-wallet experiment.
+**Before Build Weekend** we designed the cases, built the C++20 CLI and reducer, connected the [first SDK experiment](evidence/c1/) and made the initial viewer and CI checks. **During the event** we added two-build comparisons, the reproducible batches, the bilingual demo, the Git history search, the GitHub Action, the full-wallet experiment and the bounded C++ reference model with independent Rust tests.
 
-**AI assistance.** We used ChatGPT for design. Codex generated substantial parts of the C++ engine, CLI and tests and helped with adapter and viewer fixes, history replay, CI and documentation. Claude Code prepared the full-wallet scripts and report and ran the experiment on Arman's machine. The team chose the scenarios, reviewed the changes and checked the results.
+**AI assistance.** We used ChatGPT for design. Codex generated substantial parts of the C++ engine, CLI, reference model, interactive replay and tests. It also helped with adapter and viewer fixes, history replay, CI and documentation. Claude Code prepared the full-wallet scripts and report and ran the experiment on Arman's machine. We chose the scenarios and reviewed the changes. Arman [checked the model independently](https://github.com/Ravexi1/zbench/pull/25#pullrequestreview-6430057013) against the SDK’s own proposals.
+
+**License.** The original ZBench code is available under the [MIT License](LICENSE). Third-party components retain their own licenses.
 
 **Reuse.** We used the Zcash SDK, historical Zallet code, Zebra and nlohmann/json (MIT). See the [dependency inventory](evidence/weekend/crates.tsv), [source and license credits](evidence/weekend/#dependencies-and-attribution) and [wallet build records](evidence/wallet-qa/builds.tsv). [Xiphos](https://github.com/beriktassuly/xiphos-zcash-prototype) inspired the upstream case study and [ZecGuard](https://github.com/Cry216/For-tournament-Zcash) the portable demo. We wrote our implementation and collected our own results.
