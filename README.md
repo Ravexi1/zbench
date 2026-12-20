@@ -2,7 +2,7 @@
 
 **Regression tests for Zcash wallets.** Check which shielded funds a wallet would spend before you ship a change.
 
-[**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Compare equal totals](https://ravexi1.github.io/zbench/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
+[**Watch the demo video (2:18)**](https://ravexi1.github.io/zbench/zbench-film.mp4) · [**Try the interactive demo**](https://ravexi1.github.io/zbench/ZBench.html) · [Compare equal totals](https://ravexi1.github.io/zbench/ZBench-Replay.html) · [Project site](https://ravexi1.github.io/zbench/) · [Download the offline demo](https://github.com/Ravexi1/zbench/raw/main/report/ZBench.html) · [Build from source](#4-installation)
 
 [![Case 55. Both plans pay 19,837,935 zat. Ironwood note 4 costs 10,000 zat in fees and violates the Sapling-only rule. Sapling note 1 costs 20,000 zat and passes.](assets/case-55.svg)](https://ravexi1.github.io/zbench/ZBench.html)
 
@@ -178,7 +178,7 @@ For independent checks, [repeat the history search](evidence/zallet-755/#reprodu
 
 **Before Build Weekend** we designed the cases, built the C++20 CLI and reducer, connected the [first SDK experiment](evidence/c1/) and made the initial viewer and CI checks. **During the event** we added two-build comparisons, the reproducible batches, the bilingual demo, the Git history search, the GitHub Action, the full-wallet experiment and the bounded C++ reference model with independent Rust tests.
 
-**AI assistance.** We used ChatGPT for design. Codex generated substantial parts of the C++ engine, CLI, reference model, interactive replay and tests. It also helped with adapter and viewer fixes, history replay, CI and documentation. Claude Code prepared the full-wallet scripts and report and ran the experiment on Arman's machine. We chose the scenarios and reviewed the changes. Arman [checked the model independently](https://github.com/Ravexi1/zbench/pull/25#pullrequestreview-6430057013) against the SDK’s own proposals.
+**AI assistance.** The demo video uses a synthetic voice. We used ChatGPT for design. Codex generated substantial parts of the C++ engine, CLI, reference model, interactive replay and tests. It also helped with adapter and viewer fixes, history replay, CI and documentation. Claude Code prepared the full-wallet scripts and report and ran the experiment on Arman's machine. We chose the scenarios and reviewed the changes. Arman [checked the model independently](https://github.com/Ravexi1/zbench/pull/25#pullrequestreview-6430057013) against the SDK’s own proposals.
 
 **License.** The original ZBench code is available under the [MIT License](LICENSE). Third-party components retain their own licenses.
 

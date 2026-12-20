@@ -30,9 +30,10 @@
         <p class="lead" data-copy="lead">ZBench shows whether a Zcash wallet respects the pools its user allowed. Compare before and after on the same synthetic data.</p>
         <div class="actions">
           <a class="button primary" href="./ZBench.html" data-copy="open">Open the demo</a>
-          <a class="button" href="./ZBench.html" download="ZBench.html" data-copy="download">Download HTML</a>
+          <a class="button" href="./zbench-film.mp4" data-copy="film">Watch video (2:18)</a>
+          <a class="button" href="./ZBench-Replay.html" data-copy="replay">Compare plans</a>
         </div>
-        <p class="detail" data-copy="offline">One file. No account or network needed to view it offline.</p>
+        <p class="detail"><a href="./ZBench.html" download="ZBench.html" data-copy="download">Download HTML</a> · <span data-copy="offline">Open the report offline without an account.</span></p>
       </div>
       <svg class="plot" viewBox="0 0 430 342" fill="none" aria-hidden="true" focusable="false">
         <defs>
@@ -73,13 +74,13 @@
     <section class="evidence page" id="evidence" aria-labelledby="evidence-heading">
       <p class="eyebrow" data-copy="evidenceLabel">Evidence</p>
       <h2 id="evidence-heading" data-copy="evidenceHeading">What the demo does and does not show</h2>
-      <p class="scope" data-copy="scope">The function-level comparison uses a real SDK and synthetic inputs. The simulated setting-loss run is separate. This page does not claim a full historical wallet run or send funds.</p>
+      <p class="scope" data-copy="scope">The replay uses the Zcash SDK with synthetic inputs. Case 55 simulates a lost setting. We also ran two complete Zallet builds on a private test chain. No real funds moved.</p>
       <ul class="link-list">
         <li><a href="https://github.com/Ravexi1/zbench/pull/12"><span data-copy="viewerPR">Viewer and review status</span><span aria-hidden="true">↗</span></a></li>
         <li><a href="https://github.com/Ravexi1/zbench/actions/workflows/ci.yml?query=branch%3Amain"><span data-copy="ci">Automated checks</span><span aria-hidden="true">↗</span></a></li>
         <li><a href="https://github.com/Ravexi1/zbench/pull/16"><span data-copy="history">Verified fix history</span><span aria-hidden="true">↗</span></a></li>
       </ul>
-      <a class="checklist" href="https://github.com/Ravexi1/zbench/issues/15" data-copy="tracking">Demo release checklist</a>
+      <a class="checklist" href="https://github.com/Ravexi1/zbench/tree/main/evidence/wallet-qa" data-copy="wallet">See the test results for both Zallet builds ↗</a>
       <noscript><p class="scope">JavaScript is only needed to switch the language on this page. The demo and download links still work.</p></noscript>
     </section>
   </main>
