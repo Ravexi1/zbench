@@ -187,6 +187,11 @@ fn contract_pool(pool: PoolType) -> Result<Pool, &'static str> {
     }
 }
 
+// The assumptions of the C++ reference model, checked on the original proposals.
+#[cfg(test)]
+#[path = "../../../tests/sdk/reference.rs"]
+mod reference;
+
 #[cfg(test)]
 mod tests {
     use super::*;

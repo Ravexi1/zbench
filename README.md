@@ -138,7 +138,7 @@ For GitHub Actions, add the [adapter build hook](examples/github-actions/) to th
 
 ## 6. Testing
 
-Run from the root after the full build. On Debian 13 with GCC 14, CMake 3.31, Python 3.12 and Node 24, expect **7 CTest suites, 22 viewer tests and 15 Rust tests** to pass. The [demo script](tests/sdk/demo.sh) checks five outcomes and compares the regenerated offline viewer byte for byte.
+Run from the root after the full build. On Debian 13 with GCC 14, CMake 3.31, Python 3.12 and Node 24, expect **7 CTest suites, 22 viewer tests and 18 Rust tests** to pass. The [demo script](tests/sdk/demo.sh) checks five outcomes and compares the regenerated offline viewer byte for byte.
 
 ```bash
 adapter="${CARGO_TARGET_DIR:-$PWD/adapters/zcash/target}/release/zbench-zcash-adapter"
